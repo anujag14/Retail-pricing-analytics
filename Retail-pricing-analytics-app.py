@@ -62,7 +62,7 @@ st.markdown("""
 }
 .hero-title {
   color: #ffffff;
-  font-size: 3.2rem;
+  font-size: 5rem;
   font-weight: 900;
   margin: 0 0 12px 0;
   animation: fadeIn 0.8s ease;
@@ -137,6 +137,7 @@ with col_left:
     ))
     fig1.update_layout(
         title="Aldi averages 60% cheaper than Asda/Sainsbury's",
+        title_x=0.5,
         title_font_size=12, title_font_color="#555",
         xaxis_title="Average Price (£)",
         xaxis_tickprefix="£", xaxis_range=[0, 7.5],
@@ -161,6 +162,7 @@ with col_right:
     ))
     fig2.update_layout(
         title="Home products show biggest pricing opportunity",
+        title_x=0.5,
         title_font_size=12, title_font_color="#555",
         yaxis_title="Average Price (£)",
         yaxis_tickprefix="£", yaxis_range=[0, 15],
@@ -325,6 +327,7 @@ fig_model.add_trace(go.Bar(
 ))
 fig_model.update_layout(
     title="Model R² Comparison — XGBoost selected for SHAP interpretability",
+    title_x=0.5,
     title_font=dict(color="#555", size=13),
     xaxis_title="Model", yaxis_title="R² Score",
     yaxis_range=[0, 0.85],
