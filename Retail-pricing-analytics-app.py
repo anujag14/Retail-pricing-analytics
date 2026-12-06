@@ -163,7 +163,7 @@ model_df = pd.DataFrame({
 })
 
 st.dataframe(
-    model_df.style.applymap(
+    model_df.style.map(
         lambda v: "background-color:#e8f4ea; font-weight:bold" if v == "✅ Best" else "",
         subset=["Selected"]
     ),
