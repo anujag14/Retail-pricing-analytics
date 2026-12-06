@@ -12,6 +12,11 @@
 
 ---
 
+## 🚀 Live Demo
+👉 [View the live app](https://retail-pricing-analytics-advanced-supply-chain.streamlit.app)
+
+Built with Python · XGBoost · SHAP · Plotly · Streamlit
+
 ## 📌 Project Overview
 
 This project builds a full **pricing intelligence pipeline** for UK grocery retail — from raw scraped data through to an interactive Power BI dashboard. The analysis covers **9M+ product listings** across 5 supermarket chains, identifying pricing gaps, market share patterns, and category-level mis-positioning.
