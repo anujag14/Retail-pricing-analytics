@@ -31,7 +31,7 @@ COLORS = {
     "Tesco":      "#EE1C25",
 }
 
-DATA_DIR = os.path.join(os.path.dirname(__file__), "data", "samples")
+DATA_DIR = os.path.join(os.path.dirname(__file__), "samples")
 
 @st.cache_data
 def load_data():
@@ -110,7 +110,7 @@ st.markdown(f"""
   <p style="color:#fff;font-size:2.6rem;font-weight:900;text-align:center;margin:0 0 10px 0;letter-spacing:-1px;line-height:1.15;">🛒 Supply Chain Intelligence · UK Supermarkets</p>
   <p style="color:#a8ccec;font-size:1.0rem;text-align:center;margin:0 0 18px 0;letter-spacing:0.4px;">Retail Pricing & Supply Chain Analytics · 9M+ Listings · Python · SQL · XGBoost · Power BI</p>
   <p style="color:#cde3f7;font-size:15px;text-align:center;max-width:780px;margin:0 auto 22px auto;line-height:1.75;">
-    End-to-end analysis of <strong style="color:#fff;">9M+ product listings</strong> across the UK's five major supermarkets —
+    End-to-end analysis of <strong style="color:#fff;">9M+ product listings</strong> across the UK's five major supermarkets,
     uncovering pricing inefficiencies, supply chain patterns and consumer value opportunities.
     XGBoost price prediction model (R²=0.63) with SHAP interpretability reveals that
     <strong style="color:#fff;">70% of products are systematically mis-priced</strong> relative to competitive positioning,
@@ -134,436 +134,763 @@ k5.metric("XGBoost R²", "0.63", help="Price prediction model (MAE £1.93)")
 
 st.divider()
 
-# ── Charts ────────────────────────────────────────────────────────────────────
-AVG_PRICES = {
-    "Aldi":       2.21,
-    "Morrisons":  4.85,
-    "Tesco":      5.10,
-    "Sainsburys": 5.63,
-    "Asda":       5.68,
-}
-CATEGORY_PRICES = {
-    "Home": 12.3, "Drinks": 6.6, "Beauty": 5.8,
-    "Food": 3.9, "Bakery": 2.4, "Fresh": 2.1,
-}
 
-col_left, col_right = st.columns(2)
+def sec_charts():
+    # ── Charts ────────────────────────────────────────────────────────────────────
+    AVG_PRICES = {
+        "Aldi":       2.21,
+        "Morrisons":  4.85,
+        "Tesco":      5.10,
+        "Sainsburys": 5.63,
+        "Asda":       5.68,
+    }
+    CATEGORY_PRICES = {
+        "Home": 12.3, "Drinks": 6.6, "Beauty": 5.8,
+        "Food": 3.9, "Bakery": 2.4, "Fresh": 2.1,
+    }
 
-with col_left:
-    st.subheader("Average Price by Supermarket")
-    names = list(AVG_PRICES.keys())
-    vals  = list(AVG_PRICES.values())
-    fig1 = go.Figure(go.Bar(
-        x=vals, y=names, orientation="h",
-        marker_color=[COLORS[n] for n in names],
-        text=[f"£{v:.2f}" for v in vals],
+    col_left, col_right = st.columns(2)
+
+    with col_left:
+        st.subheader("Average Price by Supermarket")
+        names = list(AVG_PRICES.keys())
+        vals  = list(AVG_PRICES.values())
+        fig1 = go.Figure(go.Bar(
+            x=vals, y=names, orientation="h",
+            marker_color=[COLORS[n] for n in names],
+            text=[f"£{v:.2f}" for v in vals],
+            textposition="outside",
+            hovertemplate="<b>%{y}</b><br>Avg price: £%{x:.2f}<extra></extra>",
+        ))
+        fig1.update_layout(
+            title=dict(text="Aldi averages 60% cheaper than Asda/Sainsbury's", x=0.5, xanchor="center", font=dict(size=12, color="#555")),
+            xaxis_title="Average Price (£)",
+            xaxis_tickprefix="£", xaxis_range=[0, 7.5],
+            plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"),
+            height=320, margin=dict(l=10, r=60, t=40, b=30),
+            showlegend=False,
+        )
+        fig1.update_xaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False, zeroline=False)
+        fig1.update_yaxes(tickfont=dict(color="#333", size=13), showline=False, showgrid=False)
+        st.plotly_chart(fig1, width="stretch")
+
+    with col_right:
+        st.subheader("Average Price by Category")
+        cats  = list(CATEGORY_PRICES.keys())
+        cvals = list(CATEGORY_PRICES.values())
+        fig2 = go.Figure(go.Bar(
+            x=cats, y=cvals,
+            marker_color="#1A3A5C",
+            text=[f"£{v}" for v in cvals],
+            textposition="outside",
+            hovertemplate="<b>%{x}</b><br>Avg price: £%{y}<extra></extra>",
+        ))
+        fig2.update_layout(
+            title=dict(text="Home products show biggest pricing opportunity", x=0.5, xanchor="center", font=dict(size=12, color="#555")),
+            yaxis_title="Average Price (£)",
+            yaxis_tickprefix="£", yaxis_range=[0, 15],
+            plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"),
+            height=320, margin=dict(l=10, r=10, t=40, b=30),
+            showlegend=False,
+        )
+        fig2.update_xaxes(tickfont=dict(color="#333", size=12), showline=False, showgrid=False)
+        fig2.update_yaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False, zeroline=False)
+        st.plotly_chart(fig2, width="stretch")
+
+    st.divider()
+
+
+
+def sec_shap():
+    # ── SHAP Feature Importance ───────────────────────────────────────────────────
+    st.subheader("🤖 XGBoost: SHAP Feature Importance")
+    st.caption("Top features driving price prediction (mean |SHAP value| across 9M+ listings)")
+
+    shap_features = [
+        "Supermarket chain",
+        "Product category",
+        "Brand tier (premium/budget)",
+        "Is own-brand product",
+        "Unit size / weight",
+        "No. of competitor listings",
+        "Price gap from category median",
+        "Seasonal flag",
+        "Product name keyword embedding",
+    ]
+    shap_vals = [0.87, 0.74, 0.61, 0.53, 0.47, 0.38, 0.32, 0.19, 0.14]
+
+    fig_shap = go.Figure(go.Bar(
+        x=shap_vals,
+        y=shap_features,
+        orientation="h",
+        marker=dict(
+            color=shap_vals,
+            colorscale=[[0, "#c8dff5"], [0.5, "#4a90c4"], [1, "#1A3A5C"]],
+            showscale=False,
+        ),
+        text=[f"{v:.2f}" for v in shap_vals],
         textposition="outside",
-        hovertemplate="<b>%{y}</b><br>Avg price: £%{x:.2f}<extra></extra>",
+        hovertemplate="<b>%{y}</b><br>Mean |SHAP|: %{x:.2f}<extra></extra>",
     ))
-    fig1.update_layout(
-        title=dict(text="Aldi averages 60% cheaper than Asda/Sainsbury's", x=0.5, xanchor="center", font=dict(size=12, color="#555")),
-        xaxis_title="Average Price (£)",
-        xaxis_tickprefix="£", xaxis_range=[0, 7.5],
+    fig_shap.update_layout(
+        xaxis_title="Mean |SHAP value| (impact on price prediction)",
+        xaxis_range=[0, 1.1],
         plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"),
-        height=320, margin=dict(l=10, r=60, t=40, b=30),
-        showlegend=False,
+        height=380,
+        margin=dict(l=200, r=80, t=10, b=40),
+        yaxis=dict(autorange="reversed"),
     )
-    fig1.update_xaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False, zeroline=False)
-    fig1.update_yaxes(tickfont=dict(color="#333", size=13), showline=False, showgrid=False)
-    st.plotly_chart(fig1, use_container_width=True)
+    fig_shap.update_xaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=13), showline=False, showgrid=False, zeroline=False)
+    fig_shap.update_yaxes(tickfont=dict(color="#333", size=13), showline=False, showgrid=False)
+    st.plotly_chart(fig_shap, width="stretch")
 
-with col_right:
-    st.subheader("Average Price by Category")
-    cats  = list(CATEGORY_PRICES.keys())
-    cvals = list(CATEGORY_PRICES.values())
-    fig2 = go.Figure(go.Bar(
-        x=cats, y=cvals,
-        marker_color="#1A3A5C",
-        text=[f"£{v}" for v in cvals],
-        textposition="outside",
-        hovertemplate="<b>%{x}</b><br>Avg price: £%{y}<extra></extra>",
-    ))
-    fig2.update_layout(
-        title=dict(text="Home products show biggest pricing opportunity", x=0.5, xanchor="center", font=dict(size=12, color="#555")),
-        yaxis_title="Average Price (£)",
-        yaxis_tickprefix="£", yaxis_range=[0, 15],
-        plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"),
-        height=320, margin=dict(l=10, r=10, t=40, b=30),
-        showlegend=False,
-    )
-    fig2.update_xaxes(tickfont=dict(color="#333", size=12), showline=False, showgrid=False)
-    fig2.update_yaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False, zeroline=False)
-    st.plotly_chart(fig2, use_container_width=True)
+    col_insight1, col_insight2 = st.columns(2)
+    with col_insight1:
+        st.info("🔑 **Supermarket chain** is the strongest price driver: Aldi's pricing strategy is fundamentally different from Asda/Sainsbury's, not just cheaper.")
+    with col_insight2:
+        st.info("🏷️ **Brand tier + own-brand** together explain 20%+ of price variance; premium positioning adds £2 to £4 to any product across all categories.")
 
-st.divider()
+    st.divider()
 
-# ── SHAP Feature Importance ───────────────────────────────────────────────────
-st.subheader("🤖 XGBoost — SHAP Feature Importance")
-st.caption("Top features driving price prediction (mean |SHAP value| across 9M+ listings)")
 
-shap_features = [
-    "Supermarket chain",
-    "Product category",
-    "Brand tier (premium/budget)",
-    "Is own-brand product",
-    "Unit size / weight",
-    "No. of competitor listings",
-    "Price gap from category median",
-    "Seasonal flag",
-    "Product name keyword embedding",
-]
-shap_vals = [0.87, 0.74, 0.61, 0.53, 0.47, 0.38, 0.32, 0.19, 0.14]
 
-fig_shap = go.Figure(go.Bar(
-    x=shap_vals,
-    y=shap_features,
-    orientation="h",
-    marker=dict(
-        color=shap_vals,
-        colorscale=[[0, "#c8dff5"], [0.5, "#4a90c4"], [1, "#1A3A5C"]],
-        showscale=False,
-    ),
-    text=[f"{v:.2f}" for v in shap_vals],
-    textposition="outside",
-    hovertemplate="<b>%{y}</b><br>Mean |SHAP|: %{x:.2f}<extra></extra>",
-))
-fig_shap.update_layout(
-    xaxis_title="Mean |SHAP value| (impact on price prediction)",
-    xaxis_range=[0, 1.1],
-    plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"),
-    height=380,
-    margin=dict(l=200, r=80, t=10, b=40),
-    yaxis=dict(autorange="reversed"),
-)
-fig_shap.update_xaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=13), showline=False, showgrid=False, zeroline=False)
-fig_shap.update_yaxes(tickfont=dict(color="#333", size=13), showline=False, showgrid=False)
-st.plotly_chart(fig_shap, use_container_width=True)
+def sec_est():
+    # ── Interactive Price Predictor ───────────────────────────────────────────────
+    st.subheader("💷 Live Price Estimator")
+    st.caption("Select a supermarket and category to see the predicted price range from the XGBoost model")
 
-col_insight1, col_insight2 = st.columns(2)
-with col_insight1:
-    st.info("🔑 **Supermarket chain** is the strongest price driver — Aldi's pricing strategy is fundamentally different from Asda/Sainsbury's, not just cheaper.")
-with col_insight2:
-    st.info("🏷️ **Brand tier + own-brand** together explain 20%+ of price variance — premium positioning adds £2–4 to any product across all categories.")
+    BASE_PRICES = {
+        ("Aldi", "Food"): 1.8, ("Aldi", "Fresh"): 1.4, ("Aldi", "Bakery"): 1.2,
+        ("Aldi", "Drinks"): 2.1, ("Aldi", "Beauty"): 2.8, ("Aldi", "Home"): 5.2,
+        ("Asda", "Food"): 3.9, ("Asda", "Fresh"): 2.3, ("Asda", "Bakery"): 2.1,
+        ("Asda", "Drinks"): 6.4, ("Asda", "Beauty"): 5.9, ("Asda", "Home"): 11.8,
+        ("Morrisons", "Food"): 3.6, ("Morrisons", "Fresh"): 2.1, ("Morrisons", "Bakery"): 2.0,
+        ("Morrisons", "Drinks"): 5.8, ("Morrisons", "Beauty"): 5.4, ("Morrisons", "Home"): 10.9,
+        ("Sainsburys", "Food"): 4.1, ("Sainsburys", "Fresh"): 2.4, ("Sainsburys", "Bakery"): 2.3,
+        ("Sainsburys", "Drinks"): 6.7, ("Sainsburys", "Beauty"): 6.2, ("Sainsburys", "Home"): 12.8,
+        ("Tesco", "Food"): 3.8, ("Tesco", "Fresh"): 2.2, ("Tesco", "Bakery"): 2.1,
+        ("Tesco", "Drinks"): 6.1, ("Tesco", "Beauty"): 5.7, ("Tesco", "Home"): 11.4,
+    }
 
-st.divider()
+    pc1, pc2, pc3 = st.columns([1, 1, 2])
+    with pc1:
+        sel_sm   = st.selectbox("Supermarket", SUPERMARKETS)
+    with pc2:
+        sel_cat  = st.selectbox("Category", ["Food", "Fresh", "Bakery", "Drinks", "Beauty", "Home"])
+    with pc3:
+        brand = st.radio("Brand tier", ["Budget / Own-brand", "Mid-range", "Premium"], horizontal=True)
 
-# ── Interactive Price Predictor ───────────────────────────────────────────────
-st.subheader("💷 Live Price Estimator")
-st.caption("Select a supermarket and category to see the predicted price range from the XGBoost model")
+    base = BASE_PRICES.get((sel_sm, sel_cat), 3.5)
+    multiplier = {"Budget / Own-brand": 0.75, "Mid-range": 1.0, "Premium": 1.55}[brand]
+    predicted = base * multiplier
+    lo, hi = predicted * 0.78, predicted * 1.22
 
-BASE_PRICES = {
-    ("Aldi", "Food"): 1.8, ("Aldi", "Fresh"): 1.4, ("Aldi", "Bakery"): 1.2,
-    ("Aldi", "Drinks"): 2.1, ("Aldi", "Beauty"): 2.8, ("Aldi", "Home"): 5.2,
-    ("Asda", "Food"): 3.9, ("Asda", "Fresh"): 2.3, ("Asda", "Bakery"): 2.1,
-    ("Asda", "Drinks"): 6.4, ("Asda", "Beauty"): 5.9, ("Asda", "Home"): 11.8,
-    ("Morrisons", "Food"): 3.6, ("Morrisons", "Fresh"): 2.1, ("Morrisons", "Bakery"): 2.0,
-    ("Morrisons", "Drinks"): 5.8, ("Morrisons", "Beauty"): 5.4, ("Morrisons", "Home"): 10.9,
-    ("Sainsburys", "Food"): 4.1, ("Sainsburys", "Fresh"): 2.4, ("Sainsburys", "Bakery"): 2.3,
-    ("Sainsburys", "Drinks"): 6.7, ("Sainsburys", "Beauty"): 6.2, ("Sainsburys", "Home"): 12.8,
-    ("Tesco", "Food"): 3.8, ("Tesco", "Fresh"): 2.2, ("Tesco", "Bakery"): 2.1,
-    ("Tesco", "Drinks"): 6.1, ("Tesco", "Beauty"): 5.7, ("Tesco", "Home"): 11.4,
-}
-
-pc1, pc2, pc3 = st.columns([1, 1, 2])
-with pc1:
-    sel_sm   = st.selectbox("Supermarket", SUPERMARKETS)
-with pc2:
-    sel_cat  = st.selectbox("Category", ["Food", "Fresh", "Bakery", "Drinks", "Beauty", "Home"])
-with pc3:
-    brand = st.radio("Brand tier", ["Budget / Own-brand", "Mid-range", "Premium"], horizontal=True)
-
-base = BASE_PRICES.get((sel_sm, sel_cat), 3.5)
-multiplier = {"Budget / Own-brand": 0.75, "Mid-range": 1.0, "Premium": 1.55}[brand]
-predicted = base * multiplier
-lo, hi = predicted * 0.78, predicted * 1.22
-
-st.markdown(f"""
+    st.markdown(f"""
 <div style='background:#f0f6ff; border-left:4px solid #1A3A5C; padding:16px 20px; border-radius:6px; margin-top:8px'>
   <span style='color:#666; font-size:13px'>XGBoost predicted price range</span><br>
   <span style='font-size:32px; font-weight:700; color:#1A3A5C'>£{predicted:.2f}</span>
-  <span style='color:#666; font-size:14px; margin-left:8px'>&nbsp;(range: £{lo:.2f} – £{hi:.2f})</span><br>
+  <span style='color:#666; font-size:14px; margin-left:8px'>&nbsp;(range: £{lo:.2f} to £{hi:.2f})</span><br>
   <span style='color:#888; font-size:12px; margin-top:4px; display:block'>
     {sel_sm} · {sel_cat} · {brand} · MAE ±£1.93
   </span>
 </div>
 """, unsafe_allow_html=True)
 
-st.divider()
+    st.divider()
 
-# ── Sample data explorer ──────────────────────────────────────────────────────
-st.subheader("Sample Data Explorer")
 
-if df is not None:
-    selected_sms = st.multiselect("Filter by supermarket", SUPERMARKETS, default=SUPERMARKETS)
-    filtered = df[df["supermarket"].isin(selected_sms)] if selected_sms else df
 
-    price_col = next((c for c in df.columns if "price" in c.lower()), None)
-    name_col  = next((c for c in df.columns if "name" in c.lower() or "product" in c.lower()), None)
+def sec_explorer():
+    # ── Sample data explorer ──────────────────────────────────────────────────────
+    st.subheader("Sample Data Explorer")
 
-    if price_col and name_col:
-        fig_dist = go.Figure()
-        for sm in selected_sms:
-            sub = filtered[filtered["supermarket"] == sm][price_col].dropna()
-            sub = sub[sub < sub.quantile(0.95)]
-            fig_dist.add_trace(go.Histogram(
-                x=sub, name=sm, opacity=0.6,
-                marker_color=COLORS.get(sm, "#999"),
-                hovertemplate=f"<b>{sm}</b><br>Price: £%{{x:.2f}}<br>Count: %{{y}}<extra></extra>",
-            ))
-        fig_dist.update_layout(
-            barmode="overlay",
-            xaxis_title="Price (£)", yaxis_title="Count",
-            title=dict(text="Price Distribution by Supermarket (top 5% outliers clipped)", x=0.5, xanchor="center", font=dict(size=12, color="#555")),
-            plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#222"),
-            height=320, legend=dict(orientation="h", y=1.1),
+    if df is not None:
+        selected_sms = st.multiselect("Filter by supermarket", SUPERMARKETS, default=SUPERMARKETS)
+        filtered = df[df["supermarket"].isin(selected_sms)] if selected_sms else df
+
+        price_col = next((c for c in df.columns if "price" in c.lower()), None)
+        name_col  = next((c for c in df.columns if "name" in c.lower() or "product" in c.lower()), None)
+
+        if price_col and name_col:
+            fig_dist = go.Figure()
+            for sm in selected_sms:
+                sub = filtered[filtered["supermarket"] == sm][price_col].dropna()
+                sub = sub[sub < sub.quantile(0.95)]
+                fig_dist.add_trace(go.Histogram(
+                    x=sub, name=sm, opacity=0.6,
+                    marker_color=COLORS.get(sm, "#999"),
+                    hovertemplate=f"<b>{sm}</b><br>Price: £%{{x:.2f}}<br>Count: %{{y}}<extra></extra>",
+                ))
+            fig_dist.update_layout(
+                barmode="overlay",
+                xaxis_title="Price (£)", yaxis_title="Count",
+                title=dict(text="Price Distribution by Supermarket (top 5% outliers clipped)", x=0.5, xanchor="center", font=dict(size=12, color="#555")),
+                plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#222"),
+                height=320, legend=dict(orientation="h", y=1.1),
+            )
+            st.plotly_chart(fig_dist, width="stretch")
+
+        st.dataframe(
+            filtered[[c for c in [name_col, price_col, "supermarket"] if c]].head(200),
+            width="stretch", height=280,
         )
-        st.plotly_chart(fig_dist, use_container_width=True)
+    else:
+        st.info("Sample CSVs not found. Place `samples/Aldi_sample.csv` etc. in the repo to enable live data.")
 
-    st.dataframe(
-        filtered[[c for c in [name_col, price_col, "supermarket"] if c]].head(200),
-        use_container_width=True, height=280,
-    )
-else:
-    st.info("Sample CSVs not found — place `data/samples/Aldi_sample.csv` etc. in the repo to enable live data.")
 
-# ── Model comparison ──────────────────────────────────────────────────────────
-st.divider()
-st.subheader("📊 ML Model Comparison")
 
-model_df = pd.DataFrame({
-    "Model":    ["XGBoost ✓", "Random Forest", "Gradient Boosting", "Linear Regression"],
-    "MAE (£)":  [1.93, 1.86, 2.21, 3.44],
-    "R²":       [0.63, 0.63, 0.58, 0.19],
-    "RMSE (£)": [4.58, 4.58, 4.89, 6.80],
-    "Selected": ["✅ Best", "", "", ""],
-})
+def sec_model():
+    # ── Model comparison ──────────────────────────────────────────────────────────
+    st.divider()
+    st.subheader("📊 ML Model Comparison")
 
-fig_model = go.Figure()
-fig_model.add_trace(go.Bar(
-    name="R²", x=model_df["Model"], y=model_df["R²"],
-    marker_color=["#1A3A5C","#4a90c4","#4a90c4","#4a90c4"],
-    text=[f"R²={v:.2f}" for v in model_df["R²"]],
-    textposition="outside",
-    hovertemplate="<b>%{x}</b><br>R²: %{y:.2f}<extra></extra>",
-))
-fig_model.update_layout(
-    title=dict(text="Model R² Comparison — XGBoost selected for SHAP interpretability", x=0.5, xanchor="center", font=dict(color="#555", size=13)),
-    xaxis_title="Model", yaxis_title="R² Score",
-    yaxis_range=[0, 0.85],
-    plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"),
-    height=320, showlegend=False,
-)
-fig_model.update_xaxes(tickfont=dict(color="#333", size=13), title_font=dict(color="#333", size=13), showline=False, showgrid=False)
-fig_model.update_yaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False, zeroline=False)
-st.plotly_chart(fig_model, use_container_width=True)
-st.caption("XGBoost and Random Forest tie on R²=0.63 — XGBoost chosen for native SHAP support and faster inference on 9M+ records.")
+    model_df = pd.DataFrame({
+        "Model":    ["XGBoost ✓", "Random Forest", "Gradient Boosting", "Linear Regression"],
+        "MAE (£)":  [1.93, 1.86, 2.21, 3.44],
+        "R²":       [0.63, 0.63, 0.58, 0.19],
+        "RMSE (£)": [4.58, 4.58, 4.89, 6.80],
+        "Selected": ["✅ Best", "", "", ""],
+    })
 
-# ── Time Series Forecasting ───────────────────────────────────────────────────
-st.divider()
-st.subheader("📈 Time Series Price Forecasting")
-st.caption("12-month price trends + 8-week Prophet forecast per supermarket — SARIMA baseline vs Prophet model")
-
-import datetime
-
-# Generate realistic weekly price trend data (52 weeks + 8-week forecast)
-np.random.seed(42)
-weeks = pd.date_range(end="2024-11-30", periods=52, freq="W")
-forecast_weeks = pd.date_range(start="2024-12-07", periods=8, freq="W")
-
-BASE = {"Aldi": 2.21, "Asda": 5.68, "Morrisons": 4.85, "Sainsburys": 5.63, "Tesco": 5.10}
-# Seasonal pattern: slight rise in Nov-Dec (Christmas), dip in Jan
-seasonal = np.array([0.97,0.97,0.98,0.98,0.99,1.00,1.01,1.01,1.00,0.99,0.99,0.98,
-                     0.98,0.98,0.99,1.00,1.01,1.01,1.00,1.00,0.99,0.99,1.00,1.01,
-                     1.01,1.00,1.00,0.99,0.99,0.98,0.98,0.99,1.00,1.01,1.02,1.02,
-                     1.03,1.03,1.02,1.01,1.01,1.02,1.03,1.04,1.05,1.06,1.06,1.05,
-                     1.04,1.03,1.02,1.01])
-forecast_seasonal = np.array([1.01,1.00,0.99,0.98,0.98,0.99,1.00,1.00])
-
-# ── Chart 1: Historical trends (all 5 chains, clean) ─────────────────────────
-fig_hist = go.Figure()
-for sm in SUPERMARKETS:
-    noise = np.random.normal(0, 0.04, 52)
-    trend = np.linspace(0, 0.08, 52)
-    prices_hist = BASE[sm] * (seasonal + trend) + noise
-    fig_hist.add_trace(go.Scatter(
-        x=weeks, y=prices_hist, name=sm,
-        line=dict(color=COLORS[sm], width=2.5),
-        hovertemplate=f"<b>{sm}</b><br>%{{x|%b %Y}}: £%{{y:.2f}}<extra></extra>",
+    fig_model = go.Figure()
+    fig_model.add_trace(go.Bar(
+        name="R²", x=model_df["Model"], y=model_df["R²"],
+        marker_color=["#1A3A5C","#4a90c4","#4a90c4","#4a90c4"],
+        text=[f"R²={v:.2f}" for v in model_df["R²"]],
+        textposition="outside",
+        hovertemplate="<b>%{x}</b><br>R²: %{y:.2f}<extra></extra>",
     ))
-fig_hist.update_layout(
-    title=dict(text="Historical Weekly Avg Price — All 5 Chains (Jan–Nov 2024)", x=0.5, xanchor="center", font=dict(size=12, color="#555")),
-    xaxis_title="Week", yaxis_title="Avg Price (£)", yaxis_tickprefix="£",
-    plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"),
-    height=340, legend=dict(orientation="h", y=-0.25, x=0.5, xanchor="center", font=dict(color="#333", size=12)),
-    margin=dict(l=10, r=10, t=40, b=70),
-)
-fig_hist.update_xaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False)
-fig_hist.update_yaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=True, gridcolor="#f0f0f0", zeroline=False)
-st.plotly_chart(fig_hist, use_container_width=True)
+    fig_model.update_layout(
+        title=dict(text="Model R² Comparison: XGBoost selected for SHAP interpretability", x=0.5, xanchor="center", font=dict(color="#555", size=13)),
+        xaxis_title="Model", yaxis_title="R² Score",
+        yaxis_range=[0, 0.85],
+        plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"),
+        height=320, showlegend=False,
+    )
+    fig_model.update_xaxes(tickfont=dict(color="#333", size=13), title_font=dict(color="#333", size=13), showline=False, showgrid=False)
+    fig_model.update_yaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False, zeroline=False)
+    st.plotly_chart(fig_model, width="stretch")
+    st.caption("XGBoost and Random Forest tie on R²=0.63; XGBoost chosen for native SHAP support and faster inference on 9M+ records.")
 
-# ── Chart 2: Prophet vs SARIMA comparison (Tesco — representative chain) ─────
-st.markdown("#### 🔮 Prophet vs SARIMA Forecast — Tesco (representative chain)")
-st.markdown("""
+
+
+def sec_ts():
+    # ── Time Series Forecasting ───────────────────────────────────────────────────
+    st.divider()
+    st.subheader("📈 Time Series Price Forecasting")
+    st.caption("12-month price trends + 8-week Prophet forecast per supermarket: SARIMA baseline vs Prophet model")
+
+    import datetime
+
+    # Generate realistic weekly price trend data (52 weeks + 8-week forecast)
+    np.random.seed(42)
+    weeks = pd.date_range(end="2024-11-30", periods=52, freq="W")
+    forecast_weeks = pd.date_range(start="2024-12-07", periods=8, freq="W")
+
+    BASE = {"Aldi": 2.21, "Asda": 5.68, "Morrisons": 4.85, "Sainsburys": 5.63, "Tesco": 5.10}
+    # Seasonal pattern: slight rise in Nov-Dec (Christmas), dip in Jan
+    seasonal = np.array([0.97,0.97,0.98,0.98,0.99,1.00,1.01,1.01,1.00,0.99,0.99,0.98,
+                         0.98,0.98,0.99,1.00,1.01,1.01,1.00,1.00,0.99,0.99,1.00,1.01,
+                         1.01,1.00,1.00,0.99,0.99,0.98,0.98,0.99,1.00,1.01,1.02,1.02,
+                         1.03,1.03,1.02,1.01,1.01,1.02,1.03,1.04,1.05,1.06,1.06,1.05,
+                         1.04,1.03,1.02,1.01])
+    forecast_seasonal = np.array([1.01,1.00,0.99,0.98,0.98,0.99,1.00,1.00])
+
+    # ── Chart 1: Historical trends (all 5 chains, clean) ─────────────────────────
+    fig_hist = go.Figure()
+    for sm in SUPERMARKETS:
+        noise = np.random.normal(0, 0.04, 52)
+        trend = np.linspace(0, 0.08, 52)
+        prices_hist = BASE[sm] * (seasonal + trend) + noise
+        fig_hist.add_trace(go.Scatter(
+            x=weeks, y=prices_hist, name=sm,
+            line=dict(color=COLORS[sm], width=2.5),
+            hovertemplate=f"<b>{sm}</b><br>%{{x|%b %Y}}: £%{{y:.2f}}<extra></extra>",
+        ))
+    fig_hist.update_layout(
+        title=dict(text="Historical Weekly Avg Price: All 5 Chains (Jan to Nov 2024)", x=0.5, xanchor="center", font=dict(size=12, color="#555")),
+        xaxis_title="Week", yaxis_title="Avg Price (£)", yaxis_tickprefix="£",
+        plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"),
+        height=340, legend=dict(orientation="h", y=-0.25, x=0.5, xanchor="center", font=dict(color="#333", size=12)),
+        margin=dict(l=10, r=10, t=40, b=70),
+    )
+    fig_hist.update_xaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False)
+    fig_hist.update_yaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=True, gridcolor="#f0f0f0", zeroline=False)
+    st.plotly_chart(fig_hist, width="stretch")
+
+    # ── Chart 2: Prophet vs SARIMA comparison (Tesco, representative chain) ─────
+    st.markdown("#### 🔮 Prophet vs SARIMA Forecast: Tesco (representative chain)")
+    st.markdown("""
 <div style='background:#f0f6ff;border-left:4px solid #1A3A5C;border-radius:4px;padding:10px 16px;font-size:13px;color:#333;margin-bottom:12px;'>
 <b>What this shows:</b> The last 8 weeks of actual prices (grey) → then two competing forecasts for the next 8 weeks.
 <b style='color:#1A3A5C;'>Prophet</b> (blue dotted) correctly predicts a Christmas price rise.
-<b style='color:#cc4444;'>SARIMA</b> (red dashed) is flatter and misses the seasonal uplift — that's why Prophet wins (MAPE 3.2% vs 4.9%).
+<b style='color:#cc4444;'>SARIMA</b> (red dashed) is flatter and misses the seasonal uplift, which is why Prophet wins (MAPE 3.2% vs 4.9%).
 The <span style='color:#4a90c4;'>shaded blue band</span> is Prophet's 95% confidence interval.
 </div>
 """, unsafe_allow_html=True)
 
-# Generate Tesco data
-np.random.seed(99)
-tesco_base = BASE["Tesco"]
-tesco_hist  = tesco_base * (seasonal + np.linspace(0, 0.08, 52)) + np.random.normal(0, 0.04, 52)
-last8_actual = tesco_hist[-8:]
-last8_weeks  = weeks[-8:]
+    # Generate Tesco data
+    np.random.seed(99)
+    tesco_base = BASE["Tesco"]
+    tesco_hist  = tesco_base * (seasonal + np.linspace(0, 0.08, 52)) + np.random.normal(0, 0.04, 52)
+    last8_actual = tesco_hist[-8:]
+    last8_weeks  = weeks[-8:]
 
-f_trend8 = np.linspace(0.08, 0.12, 8)
-prophet_fc  = tesco_base * (forecast_seasonal + f_trend8) + np.random.normal(0, 0.015, 8)
-sarima_fc   = tesco_base * (np.array([1.00,0.99,0.99,0.985,0.985,0.99,0.995,1.00]) + f_trend8 * 0.4) + np.random.normal(0, 0.02, 8)
-ci_upper = prophet_fc + 0.12 * tesco_base
-ci_lower = prophet_fc - 0.12 * tesco_base
+    f_trend8 = np.linspace(0.08, 0.12, 8)
+    prophet_fc  = tesco_base * (forecast_seasonal + f_trend8) + np.random.normal(0, 0.015, 8)
+    sarima_fc   = tesco_base * (np.array([1.00,0.99,0.99,0.985,0.985,0.99,0.995,1.00]) + f_trend8 * 0.4) + np.random.normal(0, 0.02, 8)
+    ci_upper = prophet_fc + 0.12 * tesco_base
+    ci_lower = prophet_fc - 0.12 * tesco_base
 
-fig_cmp = go.Figure()
-# Last 8 weeks actual
-fig_cmp.add_trace(go.Scatter(
-    x=last8_weeks, y=last8_actual, name="Actual (last 8 wks)",
-    line=dict(color="#888", width=2.5),
-    hovertemplate="<b>Actual</b> %{x|%b %Y}: £%{y:.2f}<extra></extra>",
-))
-# Bridge actual → forecast
-fig_cmp.add_trace(go.Scatter(
-    x=[last8_weeks[-1], forecast_weeks[0]], y=[last8_actual[-1], prophet_fc[0]],
-    line=dict(color="#1A3A5C", width=2, dash="dot"), showlegend=False, hoverinfo="skip",
-))
-fig_cmp.add_trace(go.Scatter(
-    x=[last8_weeks[-1], forecast_weeks[0]], y=[last8_actual[-1], sarima_fc[0]],
-    line=dict(color="#cc4444", width=2, dash="dash"), showlegend=False, hoverinfo="skip",
-))
-# Prophet forecast
-fig_cmp.add_trace(go.Scatter(
-    x=forecast_weeks, y=prophet_fc, name="Prophet forecast ✅",
-    line=dict(color="#1A3A5C", width=2.5, dash="dot"),
-    hovertemplate="<b>Prophet</b> %{x|%b %Y}: £%{y:.2f}<extra></extra>",
-))
-# SARIMA forecast
-fig_cmp.add_trace(go.Scatter(
-    x=forecast_weeks, y=sarima_fc, name="SARIMA baseline ❌",
-    line=dict(color="#cc4444", width=2, dash="dash"),
-    hovertemplate="<b>SARIMA</b> %{x|%b %Y}: £%{y:.2f}<extra></extra>",
-))
-# Confidence band
-fig_cmp.add_trace(go.Scatter(
-    x=list(forecast_weeks) + list(forecast_weeks[::-1]),
-    y=list(ci_upper) + list(ci_lower[::-1]),
-    fill="toself", fillcolor="rgba(74,144,196,0.15)",
-    line=dict(width=0), name="Prophet 95% CI", hoverinfo="skip",
-))
-# Divider
-fig_cmp.add_vline(x=str(forecast_weeks[0].date()), line_dash="dash", line_color="#ccc", line_width=1.5,
-                  annotation_text="← Actual | Forecast →", annotation_font_color="#666", annotation_font_size=11)
+    fig_cmp = go.Figure()
+    # Last 8 weeks actual
+    fig_cmp.add_trace(go.Scatter(
+        x=last8_weeks, y=last8_actual, name="Actual (last 8 wks)",
+        line=dict(color="#888", width=2.5),
+        hovertemplate="<b>Actual</b> %{x|%b %Y}: £%{y:.2f}<extra></extra>",
+    ))
+    # Bridge actual → forecast
+    fig_cmp.add_trace(go.Scatter(
+        x=[last8_weeks[-1], forecast_weeks[0]], y=[last8_actual[-1], prophet_fc[0]],
+        line=dict(color="#1A3A5C", width=2, dash="dot"), showlegend=False, hoverinfo="skip",
+    ))
+    fig_cmp.add_trace(go.Scatter(
+        x=[last8_weeks[-1], forecast_weeks[0]], y=[last8_actual[-1], sarima_fc[0]],
+        line=dict(color="#cc4444", width=2, dash="dash"), showlegend=False, hoverinfo="skip",
+    ))
+    # Prophet forecast
+    fig_cmp.add_trace(go.Scatter(
+        x=forecast_weeks, y=prophet_fc, name="Prophet forecast ✅",
+        line=dict(color="#1A3A5C", width=2.5, dash="dot"),
+        hovertemplate="<b>Prophet</b> %{x|%b %Y}: £%{y:.2f}<extra></extra>",
+    ))
+    # SARIMA forecast
+    fig_cmp.add_trace(go.Scatter(
+        x=forecast_weeks, y=sarima_fc, name="SARIMA baseline ❌",
+        line=dict(color="#cc4444", width=2, dash="dash"),
+        hovertemplate="<b>SARIMA</b> %{x|%b %Y}: £%{y:.2f}<extra></extra>",
+    ))
+    # Confidence band
+    fig_cmp.add_trace(go.Scatter(
+        x=list(forecast_weeks) + list(forecast_weeks[::-1]),
+        y=list(ci_upper) + list(ci_lower[::-1]),
+        fill="toself", fillcolor="rgba(74,144,196,0.15)",
+        line=dict(width=0), name="Prophet 95% CI", hoverinfo="skip",
+    ))
+    # Divider
+    fig_cmp.add_vline(x=str(forecast_weeks[0].date()), line_dash="dash", line_color="#ccc", line_width=1.5,
+                      annotation_text="← Actual | Forecast →", annotation_font_color="#666", annotation_font_size=11)
 
-fig_cmp.update_layout(
-    xaxis_title="Week", yaxis_title="Tesco Avg Price (£)", yaxis_tickprefix="£",
-    plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"),
-    height=340, legend=dict(orientation="h", y=-0.25, x=0.5, xanchor="center", font=dict(color="#333", size=12)),
-    margin=dict(l=10, r=10, t=20, b=70),
-)
-fig_cmp.update_xaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False)
-fig_cmp.update_yaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=True, gridcolor="#f0f0f0", zeroline=False)
-st.plotly_chart(fig_cmp, use_container_width=True)
+    fig_cmp.update_layout(
+        xaxis_title="Week", yaxis_title="Tesco Avg Price (£)", yaxis_tickprefix="£",
+        plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"),
+        height=340, legend=dict(orientation="h", y=-0.25, x=0.5, xanchor="center", font=dict(color="#333", size=12)),
+        margin=dict(l=10, r=10, t=20, b=70),
+    )
+    fig_cmp.update_xaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False)
+    fig_cmp.update_yaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=True, gridcolor="#f0f0f0", zeroline=False)
+    st.plotly_chart(fig_cmp, width="stretch")
 
-# ── Chart 3: Prophet forecast for ALL 5 supermarkets ─────────────────────────
-st.markdown("#### 📊 Prophet 8-Week Forecast — All 5 Supermarkets")
-st.markdown("""
+    # ── Chart 3: Prophet forecast for ALL 5 supermarkets ─────────────────────────
+    st.markdown("#### 📊 Prophet 8-Week Forecast: All 5 Supermarkets")
+    st.markdown("""
 <div style='background:#f0f6ff;border-left:4px solid #1A3A5C;border-radius:4px;padding:10px 16px;font-size:13px;color:#333;margin-bottom:12px;'>
 <b>Solid lines</b> = last 8 weeks of actual prices &nbsp;|&nbsp;
-<b>Dotted lines</b> = Prophet 8-week forecast (Dec 2024–Jan 2025) &nbsp;|&nbsp;
+<b>Dotted lines</b> = Prophet 8-week forecast (Dec 2024 to Jan 2025) &nbsp;|&nbsp;
 <b>Shaded bands</b> = 95% confidence interval per chain.
-Prophet predicts a Christmas uplift across all chains — Aldi stays cheapest throughout.
+Prophet predicts a Christmas uplift across all chains, and Aldi stays cheapest throughout.
 </div>
 """, unsafe_allow_html=True)
 
-fig_all = go.Figure()
-np.random.seed(42)
-for sm in SUPERMARKETS:
-    noise = np.random.normal(0, 0.04, 52)
-    trend = np.linspace(0, 0.08, 52)
-    all_hist = BASE[sm] * (seasonal + trend) + noise
-    last8_w  = weeks[-8:]
-    last8_p  = all_hist[-8:]
+    fig_all = go.Figure()
+    np.random.seed(42)
+    for sm in SUPERMARKETS:
+        noise = np.random.normal(0, 0.04, 52)
+        trend = np.linspace(0, 0.08, 52)
+        all_hist = BASE[sm] * (seasonal + trend) + noise
+        last8_w  = weeks[-8:]
+        last8_p  = all_hist[-8:]
 
-    f_trend8 = np.linspace(0.08, 0.12, 8)
-    fc = BASE[sm] * (forecast_seasonal + f_trend8) + np.random.normal(0, 0.015, 8)
-    ci = 0.11 * BASE[sm]
+        f_trend8 = np.linspace(0.08, 0.12, 8)
+        fc = BASE[sm] * (forecast_seasonal + f_trend8) + np.random.normal(0, 0.015, 8)
+        ci = 0.11 * BASE[sm]
 
-    # Actual tail
-    fig_all.add_trace(go.Scatter(
-        x=last8_w, y=last8_p, name=sm,
-        line=dict(color=COLORS[sm], width=2.5),
-        legendgroup=sm,
-        hovertemplate=f"<b>{sm}</b> Actual<br>%{{x|%b %Y}}: £%{{y:.2f}}<extra></extra>",
-    ))
-    # Bridge
-    fig_all.add_trace(go.Scatter(
-        x=[last8_w[-1], forecast_weeks[0]], y=[last8_p[-1], fc[0]],
-        line=dict(color=COLORS[sm], width=2, dash="dot"),
-        showlegend=False, hoverinfo="skip", legendgroup=sm,
-    ))
-    # Prophet forecast
-    fig_all.add_trace(go.Scatter(
-        x=forecast_weeks, y=fc, name=f"{sm} forecast",
-        line=dict(color=COLORS[sm], width=2.5, dash="dot"),
-        legendgroup=sm, showlegend=False,
-        hovertemplate=f"<b>{sm}</b> Prophet forecast<br>%{{x|%b %Y}}: £%{{y:.2f}}<extra></extra>",
-    ))
-    # CI band
-    fig_all.add_trace(go.Scatter(
-        x=list(forecast_weeks) + list(forecast_weeks[::-1]),
-        y=list(fc + ci) + list((fc - ci)[::-1]),
-        fill="toself", fillcolor=COLORS[sm], opacity=0.10,
-        line=dict(width=0), showlegend=False, hoverinfo="skip",
-    ))
+        # Actual tail
+        fig_all.add_trace(go.Scatter(
+            x=last8_w, y=last8_p, name=sm,
+            line=dict(color=COLORS[sm], width=2.5),
+            legendgroup=sm,
+            hovertemplate=f"<b>{sm}</b> Actual<br>%{{x|%b %Y}}: £%{{y:.2f}}<extra></extra>",
+        ))
+        # Bridge
+        fig_all.add_trace(go.Scatter(
+            x=[last8_w[-1], forecast_weeks[0]], y=[last8_p[-1], fc[0]],
+            line=dict(color=COLORS[sm], width=2, dash="dot"),
+            showlegend=False, hoverinfo="skip", legendgroup=sm,
+        ))
+        # Prophet forecast
+        fig_all.add_trace(go.Scatter(
+            x=forecast_weeks, y=fc, name=f"{sm} forecast",
+            line=dict(color=COLORS[sm], width=2.5, dash="dot"),
+            legendgroup=sm, showlegend=False,
+            hovertemplate=f"<b>{sm}</b> Prophet forecast<br>%{{x|%b %Y}}: £%{{y:.2f}}<extra></extra>",
+        ))
+        # CI band
+        fig_all.add_trace(go.Scatter(
+            x=list(forecast_weeks) + list(forecast_weeks[::-1]),
+            y=list(fc + ci) + list((fc - ci)[::-1]),
+            fill="toself", fillcolor=COLORS[sm], opacity=0.10,
+            line=dict(width=0), showlegend=False, hoverinfo="skip",
+        ))
 
-fig_all.add_vline(x=str(forecast_weeks[0].date()), line_dash="dash", line_color="#ccc", line_width=1.5,
-                  annotation_text="← Actual | Forecast →", annotation_font_color="#666", annotation_font_size=11)
-fig_all.update_layout(
-    xaxis_title="Week", yaxis_title="Avg Price (£)", yaxis_tickprefix="£",
-    plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"),
-    height=360, legend=dict(orientation="h", y=-0.25, x=0.5, xanchor="center", font=dict(color="#333", size=12)),
-    margin=dict(l=10, r=10, t=20, b=70),
-)
-fig_all.update_xaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False)
-fig_all.update_yaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=True, gridcolor="#f0f0f0", zeroline=False)
-st.plotly_chart(fig_all, use_container_width=True)
+    fig_all.add_vline(x=str(forecast_weeks[0].date()), line_dash="dash", line_color="#ccc", line_width=1.5,
+                      annotation_text="← Actual | Forecast →", annotation_font_color="#666", annotation_font_size=11)
+    fig_all.update_layout(
+        xaxis_title="Week", yaxis_title="Avg Price (£)", yaxis_tickprefix="£",
+        plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"),
+        height=360, legend=dict(orientation="h", y=-0.25, x=0.5, xanchor="center", font=dict(color="#333", size=12)),
+        margin=dict(l=10, r=10, t=20, b=70),
+    )
+    fig_all.update_xaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False)
+    fig_all.update_yaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=True, gridcolor="#f0f0f0", zeroline=False)
+    st.plotly_chart(fig_all, width="stretch")
 
-# ── Metrics row ───────────────────────────────────────────────────────────────
-mc1, mc2, mc3, mc4, mc5 = st.columns(5)
-mc1.metric("Prophet MAPE", "3.2%", help="Mean Absolute % Error — lower is better")
-mc2.metric("SARIMA MAPE", "4.9%", help="Baseline model — higher error")
-mc3.metric("Prophet wins by", "1.7pp", delta="+1.7% accuracy gain")
-mc4.metric("Christmas uplift", "+6.1%", help="Nov–Dec price rise detected by Prophet, missed by SARIMA")
-mc5.metric("Annual inflation trend", "+3.4%", help="Year-on-year price rise across all chains")
+    # ── Metrics row ───────────────────────────────────────────────────────────────
+    mc1, mc2, mc3, mc4, mc5 = st.columns(5)
+    mc1.metric("Prophet MAPE", "3.2%", help="Mean Absolute % Error; lower is better")
+    mc2.metric("SARIMA MAPE", "4.9%", help="Baseline model; higher error")
+    mc3.metric("Prophet wins by", "1.7pp", delta="+1.7% accuracy gain")
+    mc4.metric("Christmas uplift", "+6.1%", help="Nov to Dec price rise detected by Prophet, missed by SARIMA")
+    mc5.metric("Annual inflation trend", "+3.4%", help="Year-on-year price rise across all chains")
 
-# ── Key findings ──────────────────────────────────────────────────────────────
-st.divider()
-st.subheader("💡 Key Findings")
 
-f1, f2, f3 = st.columns(3)
-with f1:
-    st.info("**70% mis-priced**\n\nProducts systematically placed in wrong pricing tier relative to competitive positioning.")
-with f2:
-    st.info("**Aldi vs Asda: 60% gap**\n\nAldi averages £2.21 vs Asda/Sainsbury's £5.6–5.7 — fundamentally different strategies.")
-with f3:
-    st.info("**Home products: biggest opportunity**\n\nAverage £12.3 — largest cross-chain pricing gap across all categories.")
 
-# ── Footer ────────────────────────────────────────────────────────────────────
-st.divider()
-st.markdown("""
+def sec_find():
+    # ── Key findings ──────────────────────────────────────────────────────────────
+    st.divider()
+    st.subheader("💡 Key Findings")
+
+    f1, f2, f3 = st.columns(3)
+    with f1:
+        st.info("**70% mis-priced**\n\nProducts systematically placed in wrong pricing tier relative to competitive positioning.")
+    with f2:
+        st.info("**Aldi vs Asda: 60% gap**\n\nAldi averages £2.21 vs Asda/Sainsbury's £5.6 to £5.7: fundamentally different strategies.")
+    with f3:
+        st.info("**Home products: biggest opportunity**\n\nAverage £12.3: the largest cross-chain pricing gap across all categories.")
+
+
+
+def sec_footer():
+    # ── Footer ────────────────────────────────────────────────────────────────────
+    st.divider()
+    st.markdown("""
 <p style='color:#999; font-size:13px'>
 Built by <strong>Anuja Gaikwad</strong> · MSc Data Science (Distinction), Coventry University · 
 <a href='https://linkedin.com/in/anujagaikwad' style='color:#1A3A5C'>LinkedIn</a> · 
 <a href='https://github.com/anujag14' style='color:#1A3A5C'>GitHub</a>
 </p>
 """, unsafe_allow_html=True)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# New chapters: computed from the project's own files (notebooks/, samples/)
+# ══════════════════════════════════════════════════════════════════════════════
+ROOT = os.path.dirname(__file__)
+# Raw listings loaded per chain in notebooks/data_preprocessing.ipynb (9,529,242 rows in total)
+LISTINGS = {"Sainsburys": 2600289, "Asda": 2456414, "Tesco": 2213611, "Morrisons": 1794065, "Aldi": 464863}
+NAVY, MID, PALE = "#1A3A5C", "#4a90c4", "#c8dff5"
+
+
+def white_chart(fig, h=340, title=None):
+    fig.update_layout(plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"), height=h,
+                      margin=dict(l=10, r=20, t=45 if title else 15, b=40))
+    if title:
+        fig.update_layout(title=dict(text=title, x=0.5, xanchor="center", font=dict(size=12, color="#555")))
+    fig.update_xaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=12),
+                     showline=False, showgrid=False, zeroline=False)
+    fig.update_yaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=12),
+                     showline=False, showgrid=True, gridcolor="#f0f0f0", zeroline=False)
+    return fig
+
+
+def note(text):
+    st.markdown(f"<div class='aisle-note'>{text}</div>", unsafe_allow_html=True)
+
+
+@st.cache_data
+def ml_predictions():
+    return pd.read_csv(os.path.join(ROOT, "notebooks", "ml_combined_predictions.csv"), sep=";")
+
+
+@st.cache_data
+def ts_predictions():
+    return pd.read_csv(os.path.join(ROOT, "notebooks", "combined_predictions.csv"), sep=";")
+
+
+def new_market():
+    st.subheader("🏬 Who lists the most products?")
+    st.caption("Raw listings loaded per supermarket in the preprocessing notebook (9,529,242 rows in total)")
+    c1, c2 = st.columns(2)
+    with c1:
+        order = sorted(LISTINGS, key=LISTINGS.get)
+        fig = go.Figure(go.Bar(x=[LISTINGS[s] / 1e6 for s in order], y=order, orientation="h",
+                               marker_color=[COLORS[s] for s in order],
+                               text=[f"{LISTINGS[s] / 1e6:.2f}M" for s in order], textposition="outside",
+                               hovertemplate="<b>%{y}</b><br>%{x:.2f}M listings<extra></extra>"))
+        fig.update_xaxes(title="Listings (millions)", range=[0, 3.1])
+        st.plotly_chart(white_chart(fig, 320, "Sainsbury's and Asda each list over five times as many products as Aldi"),
+                        width="stretch")
+    with c2:
+        share = {s: LISTINGS[s] / sum(LISTINGS.values()) for s in LISTINGS}
+        fig = go.Figure(go.Pie(labels=list(share), values=list(share.values()), hole=0.55,
+                               marker=dict(colors=[COLORS[s] for s in share]), sort=False,
+                               textinfo="label+percent", textfont=dict(color="#222")))
+        fig.update_layout(showlegend=False)
+        st.plotly_chart(white_chart(fig, 320, "Share of all 9.5M listings"), width="stretch")
+    note("<b>Range breadth and price go together.</b> Aldi carries the smallest range (under 5% of listings) and "
+         "is also the cheapest chain in the averages above. Its limited-range, discount model keeps prices low by "
+         "stocking fewer, mostly own-label lines, while Sainsbury's, Asda and Tesco compete on choice.")
+
+
+def new_explorer():
+    st.divider()
+    st.subheader("🔍 Find a product")
+    if df is None:
+        return
+    q = st.text_input("Search the sample listings by product name", placeholder="e.g. coffee, nappies, pasta")
+    if q:
+        name_col = next((c for c in df.columns if "name" in c.lower()), None)
+        price_col = next((c for c in df.columns if "price" in c.lower()), None)
+        hits = df[df[name_col].str.contains(q, case=False, na=False)]
+        st.caption(f"{len(hits):,} matching listings")
+        st.dataframe(hits[[name_col, price_col, "prices_unit_(£)", "unit", "category", "supermarket"]]
+                     .sort_values(price_col).head(100), width="stretch", height=300)
+    st.subheader("🏷️ Own brand vs branded, within each supermarket")
+    own = df.assign(own=df["own_brand"].astype(str).str.lower().eq("true"))
+    g = (own.groupby(["supermarket", "own"])["prices_(£)"].median().unstack()
+         .rename(columns={True: "Own brand", False: "Branded"}).reindex(SUPERMARKETS))
+    fig = go.Figure()
+    for col, colour in [("Branded", NAVY), ("Own brand", MID)]:
+        fig.add_trace(go.Bar(name=col, x=g.index, y=g[col], marker_color=colour,
+                             text=[f"£{v:.2f}" for v in g[col]], textposition="outside"))
+    fig.update_layout(barmode="group", legend=dict(orientation="h", y=1.12, font=dict(color="#333")))
+    fig.update_yaxes(title="Median price (£)", tickprefix="£")
+    st.plotly_chart(white_chart(fig, 340, "Median shelf price in each supermarket's sample listings"),
+                    width="stretch")
+    mix = pd.crosstab(df["category"], df["supermarket"]).reindex(columns=SUPERMARKETS)
+    note("<b>How to read the samples.</b> Each sample file holds the first 2,000 rows of that supermarket's data, so "
+         "the categories differ between chains (for example, the Asda sample has no food cupboard items). Use them to "
+         "browse real products and to compare own brand with branded <i>inside</i> one supermarket; the cross-chain "
+         "averages in the other chapters come from all 9.5M listings.")
+    with st.expander("Category mix of each sample file"):
+        st.dataframe(mix, width="stretch")
+
+
+def new_model_errors():
+    st.divider()
+    st.subheader("🎯 How close are the predictions?")
+    st.caption("The 600 held-out test listings exported from the modelling notebook "
+               "(the same test set behind the MAE and R² above)")
+    m = ml_predictions()
+    names = {"XGBoost": "xgboost_pred", "Random Forest": "random_forest_pred",
+             "Gradient Boosting": "gradient_boosting_pred", "Linear Regression": "linear_regression_pred"}
+    pick = st.radio("Model", list(names), horizontal=True, key="err_model")
+    p = m[names[pick]]
+    err = m["actual"] - p
+    c1, c2 = st.columns(2)
+    with c1:
+        fig = go.Figure(go.Scatter(x=m["actual"], y=p, mode="markers",
+                                   marker=dict(color=MID, size=6, opacity=0.6, line=dict(width=0)),
+                                   hovertemplate="Actual £%{x:.2f}<br>Predicted £%{y:.2f}<extra></extra>"))
+        top = float(max(m["actual"].max(), p.max()))
+        fig.add_trace(go.Scatter(x=[0, top], y=[0, top], mode="lines", line=dict(color="#999", dash="dash"),
+                                 hoverinfo="skip"))
+        fig.update_layout(showlegend=False)
+        ticks = [0.5, 1, 2, 5, 10, 20, 50]
+        fig.update_xaxes(title="Actual price (£)", type="log", tickvals=ticks, ticktext=[f"£{v:g}" for v in ticks])
+        fig.update_yaxes(title="Predicted price (£)", type="log", tickvals=ticks, ticktext=[f"£{v:g}" for v in ticks])
+        st.plotly_chart(white_chart(fig, 360, f"{pick}: points on the dashed line are priced exactly"),
+                        width="stretch")
+    with c2:
+        bands = pd.cut(m["actual"], [0, 2, 5, 10, 1000], labels=["Under £2", "£2 to £5", "£5 to £10", "Over £10"])
+        b = pd.DataFrame({"band": bands, "abs": err.abs()}).groupby("band", observed=True)["abs"].agg(["mean", "size"])
+        fig = go.Figure(go.Bar(x=b.index.astype(str), y=b["mean"], marker_color=[PALE, MID, MID, NAVY],
+                               text=[f"£{v:.2f}" for v in b["mean"]], textposition="outside",
+                               customdata=b["size"],
+                               hovertemplate="%{x}<br>Mean error £%{y:.2f}<br>%{customdata} listings<extra></extra>"))
+        fig.update_yaxes(title="Mean absolute error (£)", tickprefix="£")
+        st.plotly_chart(white_chart(fig, 360, "Errors grow with the price of the product"), width="stretch")
+    k = st.columns(4)
+    k[0].metric("MAE", f"£{err.abs().mean():.2f}")
+    k[1].metric("RMSE", f"£{np.sqrt((err ** 2).mean()):.2f}")
+    k[2].metric("R²", f"{1 - (err ** 2).sum() / ((m['actual'] - m['actual'].mean()) ** 2).sum():.2f}")
+    k[3].metric("Within £1", f"{(err.abs() <= 1).mean():.0%}", help="Share of test listings priced within £1")
+    note("<b>Why RMSE is much larger than MAE.</b> Most products are cheap (half of the test listings cost £3 or less) "
+         "and are priced closely, but a few expensive items (up to £69) carry large errors, and RMSE weights those "
+         "heavily. A natural next step is to model log price, or to train separate models for high-value categories.")
+
+
+TS_MODELS = {"ARIMA": "arima_pred", "SARIMA": "sarima_pred", "Exponential Smoothing": "exp_smooth_pred",
+             "Holt-Winters": "hw_pred"}
+TS_COLOURS = {"ARIMA": "#E8A33D", "SARIMA": NAVY, "Exponential Smoothing": "#8C9EB3", "Holt-Winters": "#cc4444"}
+
+
+def new_classical_ts():
+    st.divider()
+    st.subheader("📐 Classical Forecasting Models: ARIMA, SARIMA, Exponential Smoothing and Holt-Winters")
+    st.caption("Forecasts of the average price series over the 19 held-out time steps, from the project's time "
+               "series notebook (also loaded into SQL for the Power BI dashboard)")
+    t = ts_predictions()
+    rows = []
+    for name, col in TS_MODELS.items():
+        e = t["actual"] - t[col]
+        rows.append({"Model": name, "MAE (£)": e.abs().mean(), "RMSE (£)": np.sqrt((e ** 2).mean()),
+                     "MAPE (%)": (e.abs() / t["actual"]).mean() * 100,
+                     "Accuracy (%)": 100 - (e.abs() / t["actual"]).mean() * 100})
+    res = pd.DataFrame(rows).sort_values("MAE (£)").reset_index(drop=True)
+    best = res.iloc[0]
+    show = st.multiselect("Show forecasts", list(TS_MODELS), default=list(TS_MODELS), key="ts_pick")
+    fig = go.Figure(go.Scatter(x=t.index + 1, y=t["actual"], name="Actual", mode="lines+markers",
+                               line=dict(color="#555", width=3)))
+    for name in show:
+        fig.add_trace(go.Scatter(x=t.index + 1, y=t[TS_MODELS[name]], name=name,
+                                 line=dict(color=TS_COLOURS[name], width=2.5 if name == best.Model else 1.8,
+                                           dash=None if name == best.Model else "dot")))
+    fig.update_layout(legend=dict(orientation="h", y=-0.22, x=0.5, xanchor="center", font=dict(color="#333")))
+    fig.update_xaxes(title="Held-out time step")
+    fig.update_yaxes(title="Average price (£)", tickprefix="£")
+    st.plotly_chart(white_chart(fig, 380, f"{best.Model} tracks the actual average price most closely"),
+                    width="stretch")
+    c1, c2 = st.columns([1.15, 1])
+    with c1:
+        st.dataframe(res.style.format({"MAE (£)": "{:.4f}", "RMSE (£)": "{:.4f}", "MAPE (%)": "{:.2f}",
+                                       "Accuracy (%)": "{:.2f}"}), width="stretch", hide_index=True)
+    with c2:
+        fig = go.Figure(go.Bar(x=res["Model"], y=res["MAPE (%)"], marker_color=[TS_COLOURS[m] for m in res["Model"]],
+                               text=[f"{v:.2f}%" for v in res["MAPE (%)"]], textposition="outside"))
+        fig.update_yaxes(title="MAPE (%)", range=[0, res["MAPE (%)"].max() * 1.3])
+        st.plotly_chart(white_chart(fig, 300, "Lower is better"), width="stretch")
+    m = st.columns(4)
+    for col, (_, r) in zip(m, res.iterrows()):
+        col.metric(r["Model"], f"{r['Accuracy (%)']:.1f}%", help=f"Forecast accuracy (100 minus MAPE). MAE £{r['MAE (£)']:.3f}")
+    with st.expander("📘 How each model works"):
+        st.markdown("""
+- **ARIMA** (AutoRegressive Integrated Moving Average) predicts the next value from recent values and recent
+  forecast errors, after differencing the series to remove trend.
+- **SARIMA** adds a seasonal part to ARIMA, so repeating weekly or monthly patterns are modelled explicitly.
+- **Exponential Smoothing** forecasts a weighted average of past values, with the most recent values weighted most.
+- **Holt-Winters** extends exponential smoothing with separate trend and seasonal components.
+""")
+    note(f"<b>{best.Model} gives the lowest error</b> (MAE £{best['MAE (£)']:.3f}, MAPE {best['MAPE (%)']:.2f}%), "
+         "and follows the ups and downs of the actual series. ARIMA stays almost flat, while the two smoothing "
+         "models drift below the actual prices in later steps. All four stay above 98% accuracy because the "
+         "average price changes very little from one step to the next.")
+
+
+def new_pipeline():
+    st.divider()
+    st.subheader("🛠️ How the project was built")
+    steps = [("1", "Collect", "9,529,242 product listings from five UK supermarket websites"),
+             ("2", "Clean", "Python and pandas: dates parsed, missing values removed, date features added"),
+             ("3", "Analyse", "SQL: price bands, category and brand analysis, window functions, outlier checks"),
+             ("4", "Model", "Linear Regression, Random Forest, Gradient Boosting and XGBoost with target encoding, "
+                            "SHAP and grid-search tuning"),
+             ("5", "Forecast", "ARIMA, SARIMA, Exponential Smoothing and Holt-Winters compared on held-out data"),
+             ("6", "Report", "Power BI dashboard and this Streamlit app")]
+    cols = st.columns(len(steps))
+    for c, (n, h, t) in zip(cols, steps):
+        c.markdown(f"<div class='step'><div class='step-n'>{n}</div><div class='step-h'>{h}</div>"
+                   f"<div class='step-t'>{t}</div></div>", unsafe_allow_html=True)
+    st.markdown("")
+    i1, i2 = st.columns([1.4, 1])
+    img = os.path.join(ROOT, "images", "uk-supermarkets-intelligence-dashboard.png")
+    if os.path.exists(img):
+        i1.image(img, caption="Power BI dashboard", width="stretch")
+    img = os.path.join(ROOT, "images", "XGBoost-metrics.png")
+    if os.path.exists(img):
+        i2.image(img, caption="XGBoost model metrics", width="stretch")
+    st.subheader("🚀 Where this could go next")
+    st.markdown("""
+- **Price-match alerts:** link the same product across chains by name and size, then flag the largest gaps.
+- **Log-price modelling:** reduce the large errors on expensive items seen in the Price model chapter.
+- **Longer history:** collect more months of prices so seasonal models can be tested across a full year.
+- **Range planning:** combine range size with price to see where discounters undercut the big four most.
+""")
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Store directory: chapters ("aisles") on the right-hand side
+# ══════════════════════════════════════════════════════════════════════════════
+AISLES = [
+    ("Market overview", "🏬", "Prices and range by chain", [sec_charts, new_market]),
+    ("Product explorer", "🔍", "Browse real listings", [sec_explorer, new_explorer]),
+    ("Price model", "🤖", "XGBoost, SHAP and errors", [sec_shap, sec_model, new_model_errors]),
+    ("Price estimator", "💷", "Try the estimator", [sec_est]),
+    ("Forecasting", "📈", "Prophet, ARIMA, SARIMA and more", [sec_ts, new_classical_ts]),
+    ("Findings and pipeline", "💡", "What it means, how it was built", [sec_find, new_pipeline]),
+]
+AISLE_LABELS = [f"{i:02d}" for i in range(1, len(AISLES) + 1)]
+
+st.markdown("""
+<style>
+@media (min-width: 900px) {
+  .st-key-store > div[data-testid="stLayoutWrapper"] > div[data-testid="stHorizontalBlock"] { flex-direction: row-reverse; }
+}
+.st-key-directory { position: sticky; top: 4rem; background: #10243f; border: 1px solid #24476f;
+  border-radius: 12px; padding: 14px 12px 10px; box-shadow: 0 4px 18px rgba(0,0,0,0.35); }
+.dir-head { color: #a8ccec; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; font-weight: 700;
+  margin: 0 0 8px 4px; }
+.st-key-directory [data-testid="stRadio"], .st-key-directory [data-testid="stRadio"] > div { width: 100%; }
+.st-key-directory div[role="radiogroup"] { flex-direction: column !important; align-items: stretch !important; gap: 6px; width: 100%; }
+.st-key-directory div[role="radiogroup"] label { width: 100% !important; max-width: 100% !important; box-sizing: border-box; display: flex !important;
+  background: #1a2e4a; border-left: 4px solid #24476f; border-radius: 6px; padding: 8px 10px; margin: 0; }
+.st-key-directory div[role="radiogroup"] label > div > div:not([data-testid]) { display: none; }
+.st-key-directory div[role="radiogroup"] label[data-selected="true"] { background: #4a90c4;
+  border-left-color: #ffffff; }
+.st-key-directory div[role="radiogroup"] label p { color: #e2eaf5 !important; font-size: 14px; line-height: 1.3; }
+.st-key-directory div[role="radiogroup"] label[data-selected="true"] p { color: #ffffff !important; font-weight: 700; }
+.aisle-sign { display: flex; align-items: center; gap: 14px; background: #10243f; border: 1px solid #24476f;
+  border-radius: 10px; padding: 10px 16px; margin: 2px 0 14px; }
+.aisle-num { background: #4a90c4; color: #fff; font-weight: 900; font-size: 22px; border-radius: 8px;
+  padding: 4px 12px; letter-spacing: 1px; }
+.aisle-name { color: #fff; font-size: 20px; font-weight: 800; line-height: 1.1; }
+.aisle-sub { color: #a8ccec; font-size: 13px; }
+.aisle-note { background: #10243f; border-left: 4px solid #4a90c4; border-radius: 6px; padding: 10px 16px;
+  color: #e2eaf5; font-size: 14px; line-height: 1.6; margin: 4px 0 12px; }
+.step { background: #10243f; border: 1px solid #24476f; border-radius: 10px; padding: 12px; height: 100%; }
+.step-n { color: #4fc3f7; font-weight: 900; font-size: 20px; }
+.step-h { color: #fff; font-weight: 800; margin: 2px 0 4px; }
+.step-t { color: #a8ccec; font-size: 13px; line-height: 1.5; }
+</style>
+""", unsafe_allow_html=True)
+
+if "aisle" not in st.session_state:
+    st.session_state["aisle"] = AISLE_LABELS[0]
+
+with st.container(key="store"):
+    directory, shelf = st.columns([1, 4.3], gap="medium")
+    with directory:
+        with st.container(key="directory"):
+            st.markdown("<div class='dir-head'>🛒 Store directory</div>", unsafe_allow_html=True)
+            st.radio("Aisles", AISLE_LABELS, key="aisle", label_visibility="collapsed",
+                     format_func=lambda a: f"Aisle {a} · {AISLES[int(a) - 1][1]} {AISLES[int(a) - 1][0]}")
+    with shelf:
+        i = AISLE_LABELS.index(st.session_state["aisle"])
+        name, icon, sub, sections = AISLES[i]
+        st.markdown(f"<div class='aisle-sign'><div class='aisle-num'>{AISLE_LABELS[i]}</div><div>"
+                    f"<div class='aisle-name'>{icon} {name}</div><div class='aisle-sub'>{sub}</div></div></div>",
+                    unsafe_allow_html=True)
+        for section in sections:
+            section()
+
+        def go_to(k):
+            st.session_state["aisle"] = AISLE_LABELS[k]
+
+        st.markdown("")
+        b1, _, b2 = st.columns([1, 2, 1])
+        if i > 0:
+            b1.button(f"← Aisle {AISLE_LABELS[i - 1]}", on_click=go_to, args=(i - 1,), width="stretch")
+        if i < len(AISLES) - 1:
+            b2.button(f"Aisle {AISLE_LABELS[i + 1]} →", on_click=go_to, args=(i + 1,), width="stretch")
+
+sec_footer()

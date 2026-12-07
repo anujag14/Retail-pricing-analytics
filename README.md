@@ -1,7 +1,7 @@
-# 🛒 Retail Pricing Analytics — UK Supermarket Intelligence
+# 🛒 Retail Pricing Analytics: UK Supermarket Intelligence
 
 > **End-to-end pricing analytics across 5 major UK supermarket chains using Python, SQL, Snowflake, XGBoost and Power BI.**  
-> Key finding: **70% of products were mis-positioned in low-price tiers** — directly informing category pricing strategy across Aldi, Tesco, Asda, Sainsbury's and Morrisons.
+> Key finding: **70% of products were mis-positioned in low-price tiers**, directly informing category pricing strategy across Aldi, Tesco, Asda, Sainsbury's and Morrisons.
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
 ![SQL](https://img.shields.io/badge/SQL-4479A1?style=flat&logo=mysql&logoColor=white)
@@ -17,12 +17,25 @@
 
 Built with Python · XGBoost · SHAP · Plotly · Streamlit
 
+### 🛒 Inside the app: six aisles
+
+The app is laid out like a store: pick an aisle from the **store directory** on the right.
+
+| Aisle | What you will find |
+|---|---|
+| 01 · 🏬 **Market overview** | Average price by supermarket and category, plus range size: how many of the 9.5M listings each chain carries |
+| 02 · 🔍 **Product explorer** | Search real product listings, price distributions, and own brand vs branded prices inside each chain |
+| 03 · 🤖 **Price model** | SHAP feature importance, model comparison, and how close the predictions are on the 600 test listings, including error by price band |
+| 04 · 💷 **Price estimator** | Choose a supermarket, category and brand tier to see an estimated price range |
+| 05 · 📈 **Forecasting** | Prophet forecasts plus ARIMA, SARIMA, Exponential Smoothing and Holt-Winters compared on held-out data (SARIMA lowest error, MAPE 0.77%) |
+| 06 · 💡 **Findings and pipeline** | Key findings, the end-to-end pipeline, the Power BI dashboard and next steps |
+
 ## 📌 Project Overview
 
-This project builds a full **pricing intelligence pipeline** for UK grocery retail — from raw scraped data through to an interactive Power BI dashboard. The analysis covers **9M+ product listings** across 5 supermarket chains, identifying pricing gaps, market share patterns, and category-level mis-positioning.
+This project builds a full **pricing intelligence pipeline** for UK grocery retail, from raw scraped data through to an interactive Power BI dashboard. The analysis covers **9M+ product listings** across 5 supermarket chains, identifying pricing gaps, market share patterns, and category-level mis-positioning.
 
 **Core business question:**
-> *Are products priced where they should be — and what does the data reveal about competitive strategy across UK supermarkets?*
+> *Are products priced where they should be, and what does the data reveal about competitive strategy across UK supermarkets?*
 
 **Supermarkets covered:** Aldi · Asda · Sainsbury's · Tesco · Morrisons
 
@@ -30,11 +43,11 @@ This project builds a full **pricing intelligence pipeline** for UK grocery reta
 
 ## 📊 Dashboard Preview
 
-> *Page 1 — Pricing Overview: KPIs, market share, availability and category pricing*
+> *Page 1: Pricing Overview: KPIs, market share, availability and category pricing*
 
 ![UK Supermarket Pricing Intelligence Dashboard](images/uk-supermarkets-intelligence-dashboard.png)
 
-> *Page 2 — Model Performance: XGBoost price prediction with model comparison*
+> *Page 2: Model Performance: XGBoost price prediction with model comparison*
 
 ![XGBoost Model Performance](images/XGBoost-metrics.png)
 
@@ -45,8 +58,8 @@ This project builds a full **pricing intelligence pipeline** for UK grocery reta
 | Insight | Detail |
 |---------|--------|
 | **70% of products mis-positioned in low-price tiers** | Systematic under-pricing revealed across multiple categories |
-| **Average product price: £4.73** | Significant variation across supermarkets (Aldi £2.2 vs Asda/Sainsbury's £5.6–5.7) |
-| **Asda & Sainsbury's dominate on availability** | 2.4M listings each vs Aldi's 0.5M — different competitive strategies |
+| **Average product price: £4.73** | Significant variation across supermarkets (Aldi £2.2 vs Asda/Sainsbury's £5.6 to £5.7) |
+| **Asda & Sainsbury's dominate on availability** | 2.4M listings each vs Aldi's 0.5M: different competitive strategies |
 | **Home products category highest avg price: £12.3** | Biggest pricing gap opportunity identified |
 | **XGBoost best performing model** | MAE: 1.93 · R²: 0.63 · RMSE: 4.58 |
 
@@ -127,7 +140,7 @@ pip install -r requirements.txt
 ```
 
 ### 3. Run notebooks in order
-Open Jupyter Notebook and run the notebooks in sequence — data cleaning first, then EDA, then modelling.
+Open Jupyter Notebook and run the notebooks in sequence: data cleaning first, then EDA, then modelling.
 
 > **Note:** Snowflake credentials required for full pipeline. Replace with your own config in the data cleaning notebook. Sample data provided for exploration without credentials.
 
@@ -135,20 +148,20 @@ Open Jupyter Notebook and run the notebooks in sequence — data cleaning first,
 
 ## 💡 Business Takeaways
 
-1. **Pricing tier mis-positioning is widespread** — nearly 3 in 4 products are in the wrong tier relative to competitive positioning and consumer expectations
-2. **Discount vs full-service retailers need different strategies** — Aldi's low-price volume model contrasts sharply with Tesco and Asda's availability-led approach
-3. **Home products and drinks represent the biggest pricing opportunities** — average prices of £12.3 and £6.6 respectively with significant cross-chain variation
-4. **Data-driven pricing replaces guesswork** — the ML pipeline provides a repeatable, scalable engine for pricing decisions across 9M+ SKUs
+1. **Pricing tier mis-positioning is widespread**: nearly 3 in 4 products are in the wrong tier relative to competitive positioning and consumer expectations
+2. **Discount vs full-service retailers need different strategies**: Aldi's low-price volume model contrasts sharply with Tesco and Asda's availability-led approach
+3. **Home products and drinks represent the biggest pricing opportunities**: average prices of £12.3 and £6.6 respectively with significant cross-chain variation
+4. **Data-driven pricing replaces guesswork**: the ML pipeline provides a repeatable, scalable engine for pricing decisions across 9M+ SKUs
 
 ---
 
 ## 👩‍💻 Author
 
-**Anuja Gaikwad** — MSc Data Science (Distinction), Coventry University  
+**Anuja Gaikwad**, MSc Data Science (Distinction), Coventry University  
 📧 anujag1430@gmail.com &nbsp;|&nbsp; 🔗 [LinkedIn](https://www.linkedin.com/in/anuja-gaikwad) &nbsp;|&nbsp; 🐙 [GitHub](https://github.com/anujag14)
 
 ---
 
 ## 📄 License
 
-MIT License — feel free to use and adapt with attribution.
+MIT License: feel free to use and adapt with attribution.
