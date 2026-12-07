@@ -763,8 +763,13 @@ def new_classical_ts():
                     width="stretch")
     c1, c2 = st.columns([1.15, 1])
     with c1:
-        st.dataframe(res.style.format({"MAE (£)": "{:.4f}", "RMSE (£)": "{:.4f}", "MAPE (%)": "{:.2f}",
-                                       "Accuracy (%)": "{:.2f}"}), width="stretch", hide_index=True)
+        # HTML table set to exactly 300px, the height of the chart beside it
+        head = "".join(f"<th>{c}</th>" for c in res.columns)
+        body = "".join(
+            f"<tr><td>{r['Model']}</td><td>{r['MAE (£)']:.4f}</td><td>{r['RMSE (£)']:.4f}</td>"
+            f"<td>{r['MAPE (%)']:.2f}</td><td>{r['Accuracy (%)']:.2f}</td></tr>" for _, r in res.iterrows())
+        st.markdown(f"<table class='ts-table'><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>",
+                    unsafe_allow_html=True)
     with c2:
         fig = go.Figure(go.Bar(x=res["Model"], y=res["MAPE (%)"], marker_color=[TS_COLOURS[m] for m in res["Model"]],
                                text=[f"{v:.2f}%" for v in res["MAPE (%)"]], textposition="outside"))
@@ -872,6 +877,14 @@ st.markdown("""
 .step { background: #10243f; border: 1px solid #24476f; border-radius: 10px; padding: 12px; }
 .step-n { color: #4fc3f7; font-weight: 900; font-size: 20px; }
 .step-h { color: #fff; font-weight: 800; margin: 2px 0 4px; }
+.ts-table { width: 100%; height: 300px; border-collapse: separate; border-spacing: 0; background: #0f1d33;
+  border: 1px solid #24476f; border-radius: 10px; overflow: hidden; font-size: 14px; table-layout: auto; }
+.ts-table th { background: #1a2e4a; color: #a8ccec; font-weight: 600; text-align: right; padding: 0 10px; height: 44px;
+  white-space: nowrap; }
+.ts-table td { color: #e2eaf5; text-align: right; padding: 0 10px; border-top: 1px solid #24476f; height: 64px;
+  white-space: nowrap; }
+.ts-table th:first-child, .ts-table td:first-child { text-align: left; }
+.ts-table tbody tr:first-child td { color: #4fc3f7; font-weight: 700; }
 .step-t { color: #a8ccec; font-size: 13px; line-height: 1.5; }
 </style>
 """, unsafe_allow_html=True)
