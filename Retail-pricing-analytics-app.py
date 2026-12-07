@@ -797,18 +797,27 @@ def new_pipeline():
                             "SHAP and grid-search tuning"),
              ("5", "Forecast", "ARIMA, SARIMA, Exponential Smoothing and Holt-Winters compared on held-out data"),
              ("6", "Report", "Power BI dashboard and this Streamlit app")]
-    cols = st.columns(len(steps))
-    for c, (n, h, t) in zip(cols, steps):
-        c.markdown(f"<div class='step'><div class='step-n'>{n}</div><div class='step-h'>{h}</div>"
-                   f"<div class='step-t'>{t}</div></div>", unsafe_allow_html=True)
-    st.markdown("")
-    i1, i2 = st.columns([1.4, 1])
-    img = os.path.join(ROOT, "images", "uk-supermarkets-intelligence-dashboard.png")
-    if os.path.exists(img):
-        i1.image(img, caption="Power BI dashboard", width="stretch")
-    img = os.path.join(ROOT, "images", "XGBoost-metrics.png")
-    if os.path.exists(img):
-        i2.image(img, caption="XGBoost model metrics", width="stretch")
+    # One grid row, so every tile has the same width and height
+    st.markdown("<div class='steps'>" + "".join(
+        f"<div class='step'><div class='step-n'>{n}</div><div class='step-h'>{h}</div>"
+        f"<div class='step-t'>{t}</div></div>" for n, h, t in steps) + "</div>", unsafe_allow_html=True)
+    # Both images shown at the same height: each takes width in proportion to its shape
+    from PIL import Image
+    shots = [("uk-supermarkets-intelligence-dashboard.png", "Power BI dashboard"),
+             ("XGBoost-metrics.png", "XGBoost model metrics")]
+    parts = []
+    for fname, cap in shots:
+        path = os.path.join(ROOT, "images", fname)
+        if os.path.exists(path):
+            w, h = Image.open(path).size
+            b64 = base64.b64encode(open(path, "rb").read()).decode()
+            parts.append(f"<figure style='flex:{w / h:.4f} 1 0;margin:0;min-width:0;'>"
+                         f"<img src='data:image/png;base64,{b64}' style='width:100%;height:auto;display:block;"
+                         f"border-radius:8px;'><figcaption style='text-align:center;color:#a8ccec;font-size:14px;"
+                         f"margin-top:8px;'>{cap}</figcaption></figure>")
+    if parts:
+        st.markdown("<div style='display:flex;gap:18px;align-items:flex-start;flex-wrap:nowrap;'>"
+                    + "".join(parts) + "</div>", unsafe_allow_html=True)
     st.subheader("🚀 Where this could go next")
     st.markdown("""
 - **Price-match alerts:** link the same product across chains by name and size, then flag the largest gaps.
@@ -857,7 +866,10 @@ st.markdown("""
 .aisle-sub { color: #a8ccec; font-size: 13px; }
 .aisle-note { background: #10243f; border-left: 4px solid #4a90c4; border-radius: 6px; padding: 10px 16px;
   color: #e2eaf5; font-size: 14px; line-height: 1.6; margin: 4px 0 12px; }
-.step { background: #10243f; border: 1px solid #24476f; border-radius: 10px; padding: 12px; height: 100%; }
+.steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 14px;
+  margin: 4px 0 22px; }
+@media (max-width: 900px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.step { background: #10243f; border: 1px solid #24476f; border-radius: 10px; padding: 12px; }
 .step-n { color: #4fc3f7; font-weight: 900; font-size: 20px; }
 .step-h { color: #fff; font-weight: 800; margin: 2px 0 4px; }
 .step-t { color: #a8ccec; font-size: 13px; line-height: 1.5; }
