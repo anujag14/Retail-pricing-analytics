@@ -1,0 +1,65 @@
+name: MLOps CI
+
+on:
+  push:
+    paths:
+      - "mlops/**"
+      - ".github/workflows/mlops-ci.yml"
+  pull_request:
+    paths:
+      - "mlops/**"
+
+jobs:
+  test-and-train:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r mlops/requirements.txt flake8
+
+      - name: Lint (syntax errors only)
+        run: flake8 mlops --max-line-length 120 --select=E9,F63,F7,F82
+
+      - name: Unit tests
+        run: pytest mlops/tests -v
+
+      - name: Train and track with MLflow
+        run: python mlops/train_mlflow.py --data samples/cleaned_data_sample.csv --out-dir mlops/model_artifacts
+
+      - name: API smoke test on the trained model
+        run: |
+          python - <<'PY'
+          import os, sys
+          sys.path.insert(0, "mlops")
+          os.environ["MODEL_DIR"] = "mlops/model_artifacts"
+          from fastapi.testclient import TestClient
+          from api.main import app
+          c = TestClient(app)
+          print(c.get("/health").json())
+          r = c.post("/predict", json={"supermarket": "Aldi", "category": "baby_products"})
+          print(r.status_code, r.json())
+          assert r.status_code == 200
+          PY
+
+      - name: Drift check (first half of the sample vs second half)
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          d = pd.read_csv("samples/cleaned_data_sample.csv")
+          d.iloc[:1000].to_csv("/tmp/ref.csv", index=False)
+          d.iloc[1000:].to_csv("/tmp/cur.csv", index=False)
+          PY
+          python mlops/monitor/drift_check.py --reference /tmp/ref.csv --current /tmp/cur.csv
+
+      - name: Upload model artifacts and MLflow database
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlops-outputs
+          path: |
+            mlops/model_artifacts
+            mlflow.db
