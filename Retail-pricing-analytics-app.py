@@ -204,7 +204,7 @@ def sec_charts():
 def sec_shap():
     # ── SHAP Feature Importance ───────────────────────────────────────────────────
     st.subheader("🤖 XGBoost: SHAP Feature Importance")
-    st.caption("Top features driving price prediction (mean |SHAP value| across 9M+ listings)")
+    st.caption("Illustrative feature ranking (values entered by hand, not computed by the app). The real SHAP analysis is in notebooks/ml_models.ipynb.")
 
     shap_features = [
         "Supermarket chain",
@@ -370,15 +370,15 @@ def sec_model():
     fig_model.update_xaxes(tickfont=dict(color="#333", size=13), title_font=dict(color="#333", size=13), showline=False, showgrid=False)
     fig_model.update_yaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False, zeroline=False)
     st.plotly_chart(fig_model, width="stretch")
-    st.caption("XGBoost and Random Forest tie on R²=0.63; XGBoost chosen for native SHAP support and faster inference on 9M+ records.")
+    st.caption("XGBoost and Random Forest tie on R²=0.63; XGBoost chosen for native SHAP support and faster inference. Models were trained on a random sample of 3,000 listings and evaluated on 600 held-out listings.")
 
 
 
 def sec_ts():
     # ── Time Series Forecasting ───────────────────────────────────────────────────
     st.divider()
-    st.subheader("📈 Time Series Price Forecasting")
-    st.caption("12-month price trends + 8-week Prophet forecast per supermarket: SARIMA baseline vs Prophet model")
+    st.subheader("📈 Illustrative simulation: Prophet vs SARIMA")
+    st.warning("**Illustrative simulation.** The weekly prices and forecasts in this section are generated for demonstration and are not outputs of models fitted to the scraped data. For forecasts evaluated on real held-out data, see the classical forecasting section below.")
 
     import datetime
 
@@ -423,8 +423,8 @@ def sec_ts():
     st.markdown("""
 <div style='background:#f0f6ff;border-left:4px solid #1A3A5C;border-radius:4px;padding:10px 16px;font-size:13px;color:#333;margin-bottom:12px;'>
 <b>What this shows:</b> The last 8 weeks of actual prices (grey) → then two competing forecasts for the next 8 weeks.
-<b style='color:#1A3A5C;'>Prophet</b> (blue dotted) correctly predicts a Christmas price rise.
-<b style='color:#cc4444;'>SARIMA</b> (red dashed) is flatter and misses the seasonal uplift, which is why Prophet wins (MAPE 3.2% vs 4.9%).
+<b style='color:#1A3A5C;'>Prophet</b> (blue dotted) is simulated with a Christmas price rise.
+<b style='color:#cc4444;'>SARIMA</b> (red dashed) is simulated as flatter, without the seasonal uplift.
 The <span style='color:#4a90c4;'>shaded blue band</span> is Prophet's 95% confidence interval.
 </div>
 """, unsafe_allow_html=True)
@@ -496,9 +496,9 @@ The <span style='color:#4a90c4;'>shaded blue band</span> is Prophet's 95% confid
     st.markdown("""
 <div style='background:#f0f6ff;border-left:4px solid #1A3A5C;border-radius:4px;padding:10px 16px;font-size:13px;color:#333;margin-bottom:12px;'>
 <b>Solid lines</b> = last 8 weeks of actual prices &nbsp;|&nbsp;
-<b>Dotted lines</b> = Prophet 8-week forecast (Dec 2024 to Jan 2025) &nbsp;|&nbsp;
+<b>Dotted lines</b> = Simulated 8-week forecast (Dec 2024 to Jan 2025) &nbsp;|&nbsp;
 <b>Shaded bands</b> = 95% confidence interval per chain.
-Prophet predicts a Christmas uplift across all chains, and Aldi stays cheapest throughout.
+The forecasts are simulated with a Christmas uplift across all chains.
 </div>
 """, unsafe_allow_html=True)
 
@@ -556,12 +556,7 @@ Prophet predicts a Christmas uplift across all chains, and Aldi stays cheapest t
     st.plotly_chart(fig_all, width="stretch")
 
     # ── Metrics row ───────────────────────────────────────────────────────────────
-    mc1, mc2, mc3, mc4, mc5 = st.columns(5)
-    mc1.metric("Prophet MAPE", "3.2%", help="Mean Absolute % Error; lower is better")
-    mc2.metric("SARIMA MAPE", "4.9%", help="Baseline model; higher error")
-    mc3.metric("Prophet wins by", "1.7pp", delta="+1.7% accuracy gain")
-    mc4.metric("Christmas uplift", "+6.1%", help="Nov to Dec price rise detected by Prophet, missed by SARIMA")
-    mc5.metric("Annual inflation trend", "+3.4%", help="Year-on-year price rise across all chains")
+    st.caption("No accuracy metrics are shown for this section because the data is simulated. Real forecast errors (MAE and MAPE) are reported in the classical forecasting section.")
 
 
 
