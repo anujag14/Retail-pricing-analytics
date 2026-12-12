@@ -598,13 +598,13 @@ NAVY, MID, PALE = "#1A3A5C", "#4a90c4", "#c8dff5"
 
 def white_chart(fig, h=340, title=None):
     fig.update_layout(plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"), height=h,
-                      margin=dict(l=10, r=20, t=45 if title else 15, b=40))
+                      margin=dict(l=20, r=20, t=45 if title else 15, b=40))
     if title:
         fig.update_layout(title=dict(text=title, x=0.5, xanchor="center", font=dict(size=12, color="#555")))
     fig.update_xaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=12),
-                     showline=False, showgrid=False, zeroline=False)
-    fig.update_yaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=12),
-                     showline=False, showgrid=True, gridcolor="#f0f0f0", zeroline=False)
+                     showline=False, showgrid=False, zeroline=False, automargin=True)
+    fig.update_yaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=12), title_standoff=12,
+                     showline=False, showgrid=True, gridcolor="#f0f0f0", zeroline=False, automargin=True)
     return fig
 
 
