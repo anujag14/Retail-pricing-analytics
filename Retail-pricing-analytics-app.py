@@ -172,7 +172,7 @@ def sec_charts():
         )
         fig1.update_xaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False, zeroline=False)
         fig1.update_yaxes(tickfont=dict(color="#333", size=13), showline=False, showgrid=False)
-        st.plotly_chart(fig1, width="stretch")
+        st.plotly_chart(fig1, width="stretch", theme=None)
 
     with col_right:
         st.subheader("Average Price by Category")
@@ -195,7 +195,7 @@ def sec_charts():
         )
         fig2.update_xaxes(tickfont=dict(color="#333", size=12), showline=False, showgrid=False)
         fig2.update_yaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False, zeroline=False)
-        st.plotly_chart(fig2, width="stretch")
+        st.plotly_chart(fig2, width="stretch", theme=None)
 
     st.divider()
 
@@ -242,7 +242,7 @@ def sec_shap():
     )
     fig_shap.update_xaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=13), showline=False, showgrid=False, zeroline=False)
     fig_shap.update_yaxes(tickfont=dict(color="#333", size=13), showline=False, showgrid=False)
-    st.plotly_chart(fig_shap, width="stretch")
+    st.plotly_chart(fig_shap, width="stretch", theme=None)
 
     col_insight1, col_insight2 = st.columns(2)
     with col_insight1:
@@ -328,7 +328,7 @@ def sec_explorer():
                 plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#222"),
                 height=320, legend=dict(orientation="h", y=1.1),
             )
-            st.plotly_chart(fig_dist, width="stretch")
+            st.plotly_chart(fig_dist, width="stretch", theme=None)
 
         st.dataframe(
             filtered[[c for c in [name_col, price_col, "supermarket"] if c]].head(200),
@@ -369,7 +369,7 @@ def sec_model():
     )
     fig_model.update_xaxes(tickfont=dict(color="#333", size=13), title_font=dict(color="#333", size=13), showline=False, showgrid=False)
     fig_model.update_yaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False, zeroline=False)
-    st.plotly_chart(fig_model, width="stretch")
+    st.plotly_chart(fig_model, width="stretch", theme=None)
     st.caption("XGBoost and Random Forest tie on R²=0.63; XGBoost chosen for native SHAP support and faster inference. Models were trained on a random sample of 3,000 listings and evaluated on 600 held-out listings.")
 
 
@@ -416,7 +416,7 @@ def sec_ts():
     )
     fig_hist.update_xaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False)
     fig_hist.update_yaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=True, gridcolor="#f0f0f0", zeroline=False)
-    st.plotly_chart(fig_hist, width="stretch")
+    st.plotly_chart(fig_hist, width="stretch", theme=None)
 
     # ── Chart 2: Prophet vs SARIMA comparison (Tesco, representative chain) ─────
     st.markdown("#### 🔮 Prophet vs SARIMA Forecast: Tesco (representative chain)")
@@ -489,7 +489,7 @@ The <span style='color:#4a90c4;'>shaded blue band</span> is Prophet's 95% confid
     )
     fig_cmp.update_xaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False)
     fig_cmp.update_yaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=True, gridcolor="#f0f0f0", zeroline=False)
-    st.plotly_chart(fig_cmp, width="stretch")
+    st.plotly_chart(fig_cmp, width="stretch", theme=None)
 
     # ── Chart 3: Prophet forecast for ALL 5 supermarkets ─────────────────────────
     st.markdown("#### 📊 Prophet 8-Week Forecast: All 5 Supermarkets")
@@ -553,7 +553,7 @@ The forecasts are simulated with a Christmas uplift across all chains.
     )
     fig_all.update_xaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=False)
     fig_all.update_yaxes(tickfont=dict(color="#222", size=12), title_font=dict(color="#333", size=12), showline=False, showgrid=True, gridcolor="#f0f0f0", zeroline=False)
-    st.plotly_chart(fig_all, width="stretch")
+    st.plotly_chart(fig_all, width="stretch", theme=None)
 
     # ── Metrics row ───────────────────────────────────────────────────────────────
     st.caption("No accuracy metrics are shown for this section because the data is simulated. Real forecast errors (MAE and MAPE) are reported in the classical forecasting section.")
@@ -634,14 +634,14 @@ def new_market():
                                hovertemplate="<b>%{y}</b><br>%{x:.2f}M listings<extra></extra>"))
         fig.update_xaxes(title="Listings (millions)", range=[0, 3.1])
         st.plotly_chart(white_chart(fig, 320, "Sainsbury's and Asda each list over five times as many products as Aldi"),
-                        width="stretch")
+                        width="stretch", theme=None)
     with c2:
         share = {s: LISTINGS[s] / sum(LISTINGS.values()) for s in LISTINGS}
         fig = go.Figure(go.Pie(labels=list(share), values=list(share.values()), hole=0.55,
                                marker=dict(colors=[COLORS[s] for s in share]), sort=False,
                                textinfo="label+percent", textfont=dict(color="#222")))
         fig.update_layout(showlegend=False)
-        st.plotly_chart(white_chart(fig, 320, "Share of all 9.5M listings"), width="stretch")
+        st.plotly_chart(white_chart(fig, 320, "Share of all 9.5M listings"), width="stretch", theme=None)
     note("<b>Range breadth and price go together.</b> Aldi carries the smallest range (under 5% of listings) and "
          "is also the cheapest chain in the averages above. Its limited-range, discount model keeps prices low by "
          "stocking fewer, mostly own-label lines, while Sainsbury's, Asda and Tesco compete on choice.")
@@ -671,7 +671,7 @@ def new_explorer():
     fig.update_layout(barmode="group", legend=dict(orientation="h", y=1.12, font=dict(color="#333")))
     fig.update_yaxes(title="Median price (£)", tickprefix="£")
     st.plotly_chart(white_chart(fig, 340, "Median shelf price in each supermarket's sample listings"),
-                    width="stretch")
+                    width="stretch", theme=None)
     mix = pd.crosstab(df["category"], df["supermarket"]).reindex(columns=SUPERMARKETS)
     note("<b>How to read the samples.</b> Each sample file holds the first 2,000 rows of that supermarket's data, so "
          "the categories differ between chains (for example, the Asda sample has no food cupboard items). Use them to "
@@ -705,7 +705,7 @@ def new_model_errors():
         fig.update_xaxes(title="Actual price (£)", type="log", tickvals=ticks, ticktext=[f"£{v:g}" for v in ticks])
         fig.update_yaxes(title="Predicted price (£)", type="log", tickvals=ticks, ticktext=[f"£{v:g}" for v in ticks])
         st.plotly_chart(white_chart(fig, 360, f"{pick}: points on the dashed line are priced exactly"),
-                        width="stretch")
+                        width="stretch", theme=None)
     with c2:
         bands = pd.cut(m["actual"], [0, 2, 5, 10, 1000], labels=["Under £2", "£2 to £5", "£5 to £10", "Over £10"])
         b = pd.DataFrame({"band": bands, "abs": err.abs()}).groupby("band", observed=True)["abs"].agg(["mean", "size"])
@@ -714,7 +714,7 @@ def new_model_errors():
                                customdata=b["size"],
                                hovertemplate="%{x}<br>Mean error £%{y:.2f}<br>%{customdata} listings<extra></extra>"))
         fig.update_yaxes(title="Mean absolute error (£)", tickprefix="£")
-        st.plotly_chart(white_chart(fig, 360, "Errors grow with the price of the product"), width="stretch")
+        st.plotly_chart(white_chart(fig, 360, "Errors grow with the price of the product"), width="stretch", theme=None)
     k = st.columns(4)
     k[0].metric("MAE", f"£{err.abs().mean():.2f}")
     k[1].metric("RMSE", f"£{np.sqrt((err ** 2).mean()):.2f}")
@@ -755,7 +755,7 @@ def new_classical_ts():
     fig.update_xaxes(title="Held-out time step")
     fig.update_yaxes(title="Average price (£)", tickprefix="£")
     st.plotly_chart(white_chart(fig, 380, f"{best.Model} tracks the actual average price most closely"),
-                    width="stretch")
+                    width="stretch", theme=None)
     c1, c2 = st.columns([1.15, 1])
     with c1:
         # HTML table set to exactly 300px, the height of the chart beside it
@@ -769,7 +769,7 @@ def new_classical_ts():
         fig = go.Figure(go.Bar(x=res["Model"], y=res["MAPE (%)"], marker_color=[TS_COLOURS[m] for m in res["Model"]],
                                text=[f"{v:.2f}%" for v in res["MAPE (%)"]], textposition="outside"))
         fig.update_yaxes(title="MAPE (%)", range=[0, res["MAPE (%)"].max() * 1.3])
-        st.plotly_chart(white_chart(fig, 300, "Lower is better"), width="stretch")
+        st.plotly_chart(white_chart(fig, 300, "Lower is better"), width="stretch", theme=None)
     m = st.columns(4)
     for col, (_, r) in zip(m, res.iterrows()):
         col.metric(r["Model"], f"{r['Accuracy (%)']:.1f}%", help=f"Forecast accuracy (100 minus MAPE). MAE £{r['MAE (£)']:.3f}")
