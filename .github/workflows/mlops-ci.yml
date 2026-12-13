@@ -31,6 +31,19 @@ jobs:
       - name: Train and track with MLflow
         run: python mlops/train_mlflow.py --data samples/cleaned_data_sample.csv --out-dir mlops/model_artifacts
 
+      - name: Show training results in the run summary
+        run: |
+          {
+            echo '### Training results (all models, both variants)'
+            echo '```'
+            python -c "import pandas as pd; print(pd.read_csv('mlops/model_artifacts/results.csv').round(3).to_string(index=False))"
+            echo '```'
+            echo '### Mean absolute SHAP, XGBoost without unit price (GBP)'
+            echo '```'
+            python -c "import json; m=json.load(open('mlops/model_artifacts/meta.json')); print(json.dumps({k: round(v, 4) for k, v in m['shap_mean_abs'].items()}, indent=1)); print('n_train', m['n_train'], 'n_test', m['n_test'])"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: API smoke test on the trained model
         run: |
           python - <<'PY'
