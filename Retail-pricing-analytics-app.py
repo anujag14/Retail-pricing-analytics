@@ -204,51 +204,35 @@ def sec_charts():
 def sec_shap():
     # ── SHAP Feature Importance ───────────────────────────────────────────────────
     st.subheader("🤖 XGBoost: SHAP Feature Importance")
-    st.caption("Illustrative feature ranking (values entered by hand, not computed by the app). The real SHAP analysis is in notebooks/ml_models.ipynb.")
+    st.caption("Computed values, not illustrative: mean absolute SHAP from XGBoost's built-in tree SHAP, taken from the MLOps CI run (mlops/train_mlflow.py) on the 2,000-row sample, 1,600 train / 400 test, unit price excluded.")
 
-    shap_features = [
-        "Supermarket chain",
-        "Product category",
-        "Brand tier (premium/budget)",
-        "Is own-brand product",
-        "Unit size / weight",
-        "No. of competitor listings",
-        "Price gap from category median",
-        "Seasonal flag",
-        "Product name keyword embedding",
-    ]
-    shap_vals = [0.87, 0.74, 0.61, 0.53, 0.47, 0.38, 0.32, 0.19, 0.14]
+    shap_features = ["Product category", "Unit (pack type)", "Own-brand flag"]
+    shap_vals = [0.3067, 0.0973, 0.0452]
 
     fig_shap = go.Figure(go.Bar(
         x=shap_vals,
         y=shap_features,
         orientation="h",
-        marker=dict(
-            color=shap_vals,
-            colorscale=[[0, "#c8dff5"], [0.5, "#4a90c4"], [1, "#1A3A5C"]],
-            showscale=False,
-        ),
-        text=[f"{v:.2f}" for v in shap_vals],
+        marker=dict(color="#1A3A5C"),
+        text=[f"£{v:.2f}" for v in shap_vals],
         textposition="outside",
-        hovertemplate="<b>%{y}</b><br>Mean |SHAP|: %{x:.2f}<extra></extra>",
+        hovertemplate="<b>%{y}</b><br>Mean |SHAP|: £%{x:.3f}<extra></extra>",
     ))
     fig_shap.update_layout(
-        xaxis_title="Mean |SHAP value| (impact on price prediction)",
-        xaxis_range=[0, 1.1],
+        xaxis_title="Mean |SHAP value| (£ impact on the predicted price)",
+        xaxis_range=[0, 0.4],
         plot_bgcolor="white", paper_bgcolor="white", font=dict(color="#333"),
-        height=380,
-        margin=dict(l=200, r=80, t=10, b=40),
+        height=240,
+        margin=dict(l=20, r=60, t=10, b=40),
         yaxis=dict(autorange="reversed"),
     )
-    fig_shap.update_xaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=13), showline=False, showgrid=False, zeroline=False)
-    fig_shap.update_yaxes(tickfont=dict(color="#333", size=13), showline=False, showgrid=False)
+    fig_shap.update_xaxes(tickfont=dict(color="#333", size=12), title_font=dict(color="#333", size=13), showline=False, showgrid=False, zeroline=False, automargin=True)
+    fig_shap.update_yaxes(tickfont=dict(color="#333", size=13), showline=False, showgrid=False, automargin=True)
     st.plotly_chart(fig_shap, width="stretch", theme=None)
 
-    col_insight1, col_insight2 = st.columns(2)
-    with col_insight1:
-        st.info("🔑 **Supermarket chain** is the strongest price driver: Aldi's pricing strategy is fundamentally different from Asda/Sainsbury's, not just cheaper.")
-    with col_insight2:
-        st.info("🏷️ **Brand tier + own-brand** together explain 20%+ of price variance; premium positioning adds £2 to £4 to any product across all categories.")
+    st.info("**Read this with care.** On this sample the model explains little of the price: R² is 0.06 on the 400 held-out listings. "
+            "When the derived unit-price feature is included, R² rises to 0.41, but that feature is calculated from the price itself, "
+            "so it is left out of the shipped model. Category matters most, then pack type and own-brand status.")
 
     st.divider()
 
