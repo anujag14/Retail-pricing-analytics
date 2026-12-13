@@ -12,10 +12,26 @@ This folder wraps the price-prediction work from notebooks/ml_models.ipynb in a 
 
 ## Run it
 
+```bash
 pip install -r mlops/requirements.txt
 python mlops/train_mlflow.py --data samples/cleaned_data_sample.csv
 mlflow ui --backend-store-uri sqlite:///mlflow.db
 uvicorn api.main:app --app-dir mlops
+```
+
+## What the tracked runs showed
+
+CI run #2, 2,000-row sample (1,600 train, 400 test), R2 on the held-out listings:
+
+| Model | With unit price | Without unit price |
+| --- | --- | --- |
+| XGBoost | 0.41 | 0.06 |
+| Random Forest | 0.35 | 0.06 |
+| Gradient Boosting | 0.27 | 0.06 |
+| Linear Regression | 0.06 | 0.05 |
+
+Most of the apparent accuracy came from the unit-price feature, which is calculated from the price itself. Without it the models explain very little on this sample. The notebook's higher R2 was trained on a different 3,000-row sample and has not been re-checked against this finding.
+
 
 ## Two honest design choices
 
